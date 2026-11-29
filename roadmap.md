@@ -1,6 +1,8 @@
 # TOUT∞SUITE ANNONCES
 - [x] Refonte du tableau de bord administrateur : menu latéral, statistiques D1 et graphiques, filtres/tri/pagination, suppressions définitives (unitaire et multiple) côté Worker avec nettoyage R2, signalements, journal de sécurité ; migration 0010 ; 148 tests.
-- [ ] Vérifier le tableau de bord avec le compte administrateur réel : appliquer les migrations 0007 à 0010, déployer le Worker puis le site.
+- [ ] Vérifier le tableau de bord avec le compte administrateur réel : Worker déployé et routes /admin/* vivantes (401 sans session) le 29 nov. 2026 ; compte ordinaire correctement refusé sur /admin dans l'aperçu ; connexion admin@toutsuiteannonces.com avec le mot de passe indiqué refusée (401) — une session admin est nécessaire.
+- [ ] Redéployer le frontend sur toutsuiteannonces.com : le module admin servi (admin-DVA1shQA.js) reste l'ancienne version sans statistiques, journal ni signalements.
+- [ ] Supprimer le compte de test ordinaire controle-admin-1795989524@example.com créé le 29 nov. 2026 pour vérifier le refus d'accès.
 - [ ] Ajouter le bouton « Signaler » visible sur les annonces publiques (route POST /reports prête) et la gestion des catégories (aucune route API d’écriture).
 - [x] Ajouter le changement sécurisé du mot de passe et le script manuel pour le seul compte admin@toutsuiteannonces.com : migration 0009, API, formulaire obligatoire, blocage admin et 136 tests réussis.
 - [ ] Initialiser et vérifier le mot de passe temporaire administrateur choisi par l’utilisateur : le script accepte désormais ADMIN_TEMPORARY_PASSWORD sans enregistrer ni réafficher le secret ; /auth/change-password renvoie encore 404 en ligne le 29 novembre 2026. Appliquer 0009, déployer le Worker, initialiser manuellement le compte puis redéployer le frontend.

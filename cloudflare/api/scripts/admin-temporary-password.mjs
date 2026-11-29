@@ -1,10 +1,11 @@
 import { spawn } from 'node:child_process'
 import { pbkdf2 as pbkdf2Callback, randomBytes } from 'node:crypto'
 import { promisify } from 'node:util'
+import { resolveTemporaryPassword } from './admin-password.mjs'
 
 const pbkdf2 = promisify(pbkdf2Callback)
 const email = 'admin@toutsuiteannonces.com'
-const password = randomBytes(18).toString('base64url')
+const { password, provided } = resolveTemporaryPassword()
 const salt = randomBytes(16)
 const hash = await pbkdf2(password, salt, 100_000, 32, 'sha256')
 
@@ -49,5 +50,10 @@ if (!containsReturnedUser(payload)) {
 }
 
 console.log(`Compte mis à jour : ${email}`)
-console.log(`Mot de passe temporaire : ${password}`)
-console.log('Conservez-le temporairement : il ne sera pas affiché de nouveau. Le changement sera obligatoire à la première connexion.')
+if (provided) {
+  console.log('Mot de passe temporaire choisi enregistré sous forme hachée ; il n’est pas réaffiché.')
+} else {
+  console.log(`Mot de passe temporaire : ${password}`)
+  console.log('Conservez-le temporairement : il ne sera pas affiché de nouveau.')
+}
+console.log('Le changement sera obligatoire à la première connexion.')

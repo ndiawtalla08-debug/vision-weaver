@@ -34,11 +34,17 @@ Sécurité : mots de passe PBKDF2-SHA256 salés ; sessions par jeton aléatoire 
 
 La migration 0009 ajoute `must_change_password` avec la valeur `0` pour les comptes existants. Elle ne crée aucun compte et ne change aucun mot de passe. Après avoir appliqué les migrations et déployé le Worker, l’initialisation manuelle se fait depuis `cloudflare/api` :
 
+Pour utiliser le mot de passe temporaire choisi par l’administrateur sans l’inscrire dans le code ni dans l’historique des commandes, saisissez-le quand PowerShell le demande :
+
 ```powershell
+$env:ADMIN_TEMPORARY_PASSWORD = Read-Host "Mot de passe temporaire choisi"
 npm run admin:temporary-password
+Remove-Item Env:ADMIN_TEMPORARY_PASSWORD
 ```
 
-Cette commande cible uniquement le compte existant `admin@toutsuiteannonces.com`, révoque ses anciennes sessions, génère un mot de passe aléatoire et l’affiche une seule fois dans le terminal. Elle ne crée pas le compte s’il est absent. Seuls le hachage et le sel sont enregistrés ; le changement est obligatoire à la première connexion et l’espace administrateur reste bloqué jusqu’au remplacement. `POST /auth/change-password` vérifie l’ancien mot de passe, conserve la session courante et révoque les autres sessions.
+Cette commande cible uniquement le compte existant `admin@toutsuiteannonces.com`, révoque ses anciennes sessions et enregistre seulement le hachage et le sel du mot de passe choisi, sans le réafficher. Elle ne crée pas le compte s’il est absent. Le changement est obligatoire dès la première connexion et l’espace administrateur reste bloqué jusqu’au remplacement. `POST /auth/change-password` vérifie l’ancien mot de passe, conserve la session courante et révoque les autres sessions.
+
+Sans la variable `ADMIN_TEMPORARY_PASSWORD`, la commande conserve son comportement de secours : elle génère un mot de passe aléatoire et l’affiche une seule fois dans le terminal.
 
 ## Inscription et connexion
 Le site appelle `POST /auth/register`, puis utilise le jeton retourné. Pour rester compatible

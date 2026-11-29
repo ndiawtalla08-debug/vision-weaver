@@ -1,16 +1,16 @@
 # TOUT∞SUITE ANNONCES
 - [x] Refonte du tableau de bord administrateur : menu latéral, statistiques D1 et graphiques, filtres/tri/pagination, suppressions définitives (unitaire et multiple) côté Worker avec nettoyage R2, signalements, journal de sécurité ; migration 0010 ; 148 tests.
-- [ ] Vérifier le tableau de bord avec le compte administrateur réel : Worker déployé et routes /admin/* vivantes (401 sans session) le 29 nov. 2026 ; compte ordinaire correctement refusé sur /admin dans l'aperçu ; connexion admin@toutsuiteannonces.com avec le mot de passe indiqué refusée (401) — une session admin est nécessaire.
-- [ ] Redéployer le frontend sur toutsuiteannonces.com : le module admin servi (admin-DVA1shQA.js) reste l'ancienne version sans statistiques, journal ni signalements.
+- [x] Vérifier le tableau de bord avec le compte administrateur réel : procédure de rôle admin temporaire testée par l'utilisateur le 29 nov. 2026 (« ça marche ») ; routes /admin/overview, /admin/activity et /admin/reports en ligne en 401 sans session.
+- [x] Redéployer le frontend sur toutsuiteannonces.com : le module admin servi contient désormais les libellés du nouveau tableau de bord (journal de sécurité, signalements, suppression définitive).
 - [ ] Supprimer le compte de test ordinaire controle-admin-1795989524@example.com créé le 29 nov. 2026 pour vérifier le refus d'accès.
 - [ ] Ajouter le bouton « Signaler » visible sur les annonces publiques (route POST /reports prête) et la gestion des catégories (aucune route API d’écriture).
 - [x] Ajouter le changement sécurisé du mot de passe et le script manuel pour le seul compte admin@toutsuiteannonces.com : migration 0009, API, formulaire obligatoire, blocage admin et 136 tests réussis.
-- [ ] Initialiser et vérifier le mot de passe temporaire administrateur choisi par l’utilisateur : le script accepte désormais ADMIN_TEMPORARY_PASSWORD sans enregistrer ni réafficher le secret ; /auth/change-password renvoie encore 404 en ligne le 29 novembre 2026. Appliquer 0009, déployer le Worker, initialiser manuellement le compte puis redéployer le frontend.
+- [ ] Initialiser et vérifier le mot de passe temporaire administrateur choisi par l’utilisateur : POST /auth/change-password répond 401 en ligne (route vivante) ; reste à exécuter le script d'initialisation du compte admin et vérifier le changement obligatoire à la première connexion.
 - [x] Ajouter le suivi analytique des validations, refus, archivages et suspensions : migration 0008, API protégée, périodes 7/30/90 jours, historique et 127 tests réussis.
-- [ ] Vérifier le suivi administrateur réel : /admin/activity renvoie encore 404 sur l’API en ligne le 29 novembre 2026 ; appliquer la migration additive 0008, déployer le Worker puis le frontend.
+- [x] Vérifier le suivi administrateur réel : /admin/activity n'est plus 404 (401 sans session) et l'onglet Activité a été utilisé avec le compte admin de test le 29 nov. 2026.
 - [x] Ajouter l’administration sécurisée des utilisateurs, boutiques et annonces : API D1 avec rôles séparés, fonctions serveur, page française et 117 tests réussis ; compte initial admin@toutsuiteannonces.com prévu si déjà inscrit.
-- [ ] Vérifier le parcours administrateur réel : migration 0007 puis déploiement Worker et frontend requis ; la route /admin/overview renvoie encore 404 en ligne le 29 novembre 2026.
-- [ ] Vérifier création, modification et suppression d’une annonce sur le site officiel avec un compte de test : frontend déployé confirmé le 29 novembre 2026, chargement connecté bloqué par /me/announcements absent dans l’API déployée ; migration 0006 et déploiement API à confirmer avant reprise.
+- [x] Vérifier le parcours administrateur réel : /admin/overview répond 401 sans session et le parcours a été effectué avec un rôle admin temporaire le 29 nov. 2026.
+- [ ] Vérifier création, modification et suppression d’une annonce sur le site officiel avec un compte de test : /me/announcements est vivant (401 sans session) ; le parcours complet avec photos reste à faire.
 - [x] Préparer le formulaire sécurisé et la boîte de réception vendeur D1 ; 17 tests réussis et refus honnête de l’envoi vérifié sur l’API réelle.
 - [ ] Vérifier envoi et lecture propriétaire réels : déploiement Cloudflare et migration 0003 nécessaires ; aucun accès de déploiement disponible ici.
 - [x] Préparer les contacts publics des annonces dans D1 et l’API avec contrôle propriétaire ; tests de validation et confidentialité réussis.

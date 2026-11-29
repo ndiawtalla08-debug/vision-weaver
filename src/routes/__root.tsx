@@ -15,6 +15,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { MarketplaceProvider } from "@/components/marketplace";
 import { d1CatalogOptions } from "@/lib/d1-catalog";
 import { initOneSignal } from "@/lib/onesignal";
+import { InstallAppButton } from "@/components/install-app-button";
 
 function NotFoundComponent() {
   return (
@@ -153,6 +154,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <MarketplaceProvider>
         <Outlet />
+        <InstallAppButton />
       </MarketplaceProvider>
     </QueryClientProvider>
   );

@@ -2,9 +2,9 @@ import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
 import { favoriteInput, favoritesSchema, type Favorite } from './favorites-schema'
 import { requireD1Session, d1Request, storeD1Token, clearD1Token, userSchema, D1AccessError } from './d1-session.server'
-import { credentialsSchema, signupSchema, sessionSchema } from './d1-auth-schema'
+import { credentialsSchema, passwordChangeSchema, signupSchema, sessionSchema } from './d1-auth-schema'
 
-type Result = { user: { id: string; email: string; role: 'user' | 'seller' | 'admin' } | null; favorites: Favorite[]; error: string | null; signedOut: boolean }
+type Result = { user: { id: string; email: string; role: 'user' | 'seller' | 'admin'; must_change_password: boolean } | null; favorites: Favorite[]; error: string | null; signedOut: boolean }
 function failure(error: unknown): Result {
   const signedOut = error instanceof D1AccessError && (error.status === 401 || error.status === 403)
   if (signedOut) clearD1Token()
@@ -51,6 +51,23 @@ export const registerD1 = createServerFn({ method: 'POST' }).inputValidator(inpu
     return { created, error: created ? 'Votre compte a été créé, mais la connexion ou le profil n’a pas pu être confirmé. Connectez-vous pour vérifier.' : error instanceof D1AccessError ? error.message : 'Inscription impossible. Veuillez réessayer.' }
   }
 })
+export const changeD1Password = createServerFn({ method: 'POST' })
+  .inputValidator(input => passwordChangeSchema.parse(input))
+  .handler(async ({ data }): Promise<{ changed: boolean; error: string | null }> => {
+    try {
+      const { token } = await requireD1Session()
+      await d1Request('/auth/change-password', token, 'POST', data)
+      return { changed: true, error: null }
+    } catch (error) {
+      return {
+        changed: false,
+        error: error instanceof D1AccessError
+          ? error.message
+          : 'Impossible de modifier le mot de passe. Veuillez réessayer.',
+      }
+    }
+  })
+
 export const readD1Profile = createServerFn({ method: 'GET' }).handler(async () => {
   try { const { user, profile } = await requireD1Session(); return { user, profile, error: null } }
   catch (error) { return { user: null, profile: null, error: error instanceof D1AccessError ? error.message : 'Impossible de récupérer votre profil.' } }

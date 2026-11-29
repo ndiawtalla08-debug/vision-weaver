@@ -6,7 +6,8 @@
     "dev": "wrangler dev",
     "migrate:local": "wrangler d1 migrations apply toutsuite-annonces-db --local",
     "migrate:remote": "wrangler d1 migrations apply toutsuite-annonces-db --remote",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "admin:temporary-password": "node scripts/admin-temporary-password.mjs"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261006.1",

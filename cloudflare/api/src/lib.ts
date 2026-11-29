@@ -6,7 +6,7 @@ export interface Env {
   GOOGLE_CLIENT_ID: string;
   GOOGLE_CLIENT_SECRET: string;
 }
-export type User = { id: string; email: string; role: 'user' | 'seller' | 'admin' }
+export type User = { id: string; email: string; role: 'user' | 'seller' | 'admin'; must_change_password?: boolean | number }
 export type Ctx = { req: Request; env: Env; url: URL; params: Record<string, string>; user: User | null }
 
 export class HttpError extends Error { constructor(public status: number, message: string) { super(message) } }
@@ -36,6 +36,8 @@ export function requireUser(c: Ctx): User {
 }
 export function requireAdmin(c: Ctx): User {
   const u = requireUser(c); if (u.role !== 'admin') throw new HttpError(403, 'Accès réservé aux administrateurs.')
+  if (u.must_change_password === 1 || u.must_change_password === true)
+    throw new HttpError(403, 'Remplacez le mot de passe temporaire avant d’accéder à l’administration.')
   return u
 }
 /** Vérifie côté serveur que l'utilisateur gère la boutique (propriétaire, gérant) ou est admin. */

@@ -35,24 +35,57 @@ r('POST', '/auth/register', async c => {
     c.env.DB.prepare("INSERT INTO user_roles (id, user_id, role) VALUES (?, ?, 'user')").bind(`${uid}-user`, uid),
     c.env.DB.prepare('INSERT INTO sessions (id, user_id, expires_at) VALUES (?,?,?)').bind(await sha256(token), uid, expires),
   ])
-  return json({ token, expires_at: expires, user: { id: uid, email, role: 'user' } }, 201)
+  return json({ token, expires_at: expires, user: { id: uid, email, role: 'user', must_change_password: false } }, 201)
 })
 
 r('POST', '/auth/login', async c => {
   const b = await body(c.req)
   const email = str(b.email, 'email', 200)!.toLowerCase(); const password = str(b.password, 'mot de passe', 200)!
-  const u = await c.env.DB.prepare(`SELECT u.id, u.email, u.status, u.password_hash, u.password_salt,
+  const u = await c.env.DB.prepare(`SELECT u.id, u.email, u.status, u.password_hash, u.password_salt, u.must_change_password,
     COALESCE((SELECT ur.role FROM user_roles ur WHERE ur.user_id = u.id
       ORDER BY CASE ur.role WHEN 'admin' THEN 0 WHEN 'seller' THEN 1 ELSE 2 END LIMIT 1), 'user') AS role
     FROM users u WHERE u.email = ?`).bind(email)
-    .first<{ id: string; email: string; role: 'user' | 'seller' | 'admin'; status: string; password_hash: string; password_salt: string }>()
+    .first<{ id: string; email: string; role: 'user' | 'seller' | 'admin'; status: string; password_hash: string; password_salt: string; must_change_password: number }>()
   const ok = u && safeEqual((await hashPassword(password, u.password_salt)).hash, u.password_hash)
   if (!u || !ok) throw new HttpError(401, 'Email ou mot de passe incorrect.')
   if (u.status !== 'active') throw new HttpError(403, 'Compte suspendu.')
   const token = id() + id()
   const expires = new Date(Date.now() + SESSION_DAYS * 864e5).toISOString()
   await c.env.DB.prepare('INSERT INTO sessions (id, user_id, expires_at) VALUES (?,?,?)').bind(await sha256(token), u.id, expires).run()
-  return json({ token, expires_at: expires, user: { id: u.id, email: u.email, role: u.role } })
+  return json({ token, expires_at: expires, user: { id: u.id, email: u.email, role: u.role, must_change_password: u.must_change_password === 1 } })
+})
+
+r('POST', '/auth/change-password', async c => {
+  const u = requireUser(c)
+  const b = await body(c.req)
+  if (!b || typeof b !== 'object' || Array.isArray(b) ||
+    Object.keys(b).some(key => !['current_password', 'new_password'].includes(key))) {
+    throw new HttpError(400, 'Modification du mot de passe invalide.')
+  }
+  const currentPassword = str(b['current_password'], 'ancien mot de passe', 200)!
+  const newPassword = str(b['new_password'], 'nouveau mot de passe', 200)!
+  if (currentPassword.length < 8 || newPassword.length < 8)
+    throw new HttpError(400, 'Le nouveau mot de passe doit contenir au moins 8 caractères.')
+  if (currentPassword === newPassword)
+    throw new HttpError(400, 'Le nouveau mot de passe doit être différent de l’ancien.')
+  const account = await c.env.DB.prepare(
+    'SELECT password_hash, password_salt FROM users WHERE id = ?'
+  ).bind(u.id).first<{ password_hash: string; password_salt: string }>()
+  if (!account) throw new HttpError(404, 'Compte introuvable.')
+  const current = await hashPassword(currentPassword, account.password_salt)
+  if (!safeEqual(current.hash, account.password_hash))
+    throw new HttpError(401, 'Ancien mot de passe incorrect.')
+  const token = c.req.headers.get('authorization')?.replace(/^Bearer /, '')
+  if (!token) throw new HttpError(401, 'Connexion requise.')
+  const sessionId = await sha256(token)
+  const replacement = await hashPassword(newPassword)
+  await c.env.DB.batch([
+    c.env.DB.prepare(`UPDATE users SET password_hash = ?, password_salt = ?,
+      must_change_password = 0, updated_at = datetime('now') WHERE id = ?`)
+      .bind(replacement.hash, replacement.salt, u.id),
+    c.env.DB.prepare('DELETE FROM sessions WHERE user_id = ? AND id <> ?').bind(u.id, sessionId),
+  ])
+  return json({ ok: true, must_change_password: false })
 })
 
 r('POST', '/auth/logout', async c => {

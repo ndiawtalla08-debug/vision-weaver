@@ -1,15 +1,16 @@
 import { getCookie, setCookie, deleteCookie, getRequestUrl, setResponseHeader } from '@tanstack/react-start/server'
 import { z } from 'zod'
 import { d1BaseUrl } from './d1-schema'
-import { profileSchema } from './d1-auth-schema'
+import { profileSchema, sessionUserSchema } from './d1-auth-schema'
 import { api, ApiError } from './api-client'
 
 const cookieName = 'toutsuite-d1-session'
-export const userSchema = z.object({ id: z.string(), email: z.string(), role: z.enum(['user', 'seller', 'admin']) })
+export const userSchema = sessionUserSchema
 export class D1AccessError extends Error { constructor(public status: number, message: string) { super(message) } }
 type D1Path =
   | '/me/announcement-messages'
   | '/me/announcements'
+  | '/auth/change-password'
   | '/admin/overview'
   | `/admin/activity?days=${7 | 30 | 90}`
   | '/admin/users'
@@ -49,7 +50,7 @@ export async function d1Request(path: D1Path, token?: string, method = 'GET', bo
       : response.status === 404 ? 'Élément introuvable.'
       : response.status === 409 ? adminPath ? 'Cette modification est refusée pour protéger le dernier accès administrateur.' : 'Cette valeur existe déjà.'
       : response.status === 400 ? 'Les informations envoyées sont invalides.'
-      : response.status === 401 ? 'Connexion requise ou session expirée.'
+      : response.status === 401 ? path === '/auth/change-password' ? 'Ancien mot de passe incorrect ou session expirée.' : 'Connexion requise ou session expirée.'
       : response.status === 403 ? adminPath ? 'Accès réservé aux administrateurs.' : 'Vous n’avez pas accès à cette boutique.'
       : 'Le service D1 est momentanément indisponible.'
     throw new D1AccessError(response.status, message)

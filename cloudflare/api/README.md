@@ -30,6 +30,16 @@ La migration `0007_admin_user_roles.sql` sépare les rôles des comptes dans `us
 
 Sécurité : mots de passe PBKDF2-SHA256 salés ; sessions par jeton aléatoire dont seule l'empreinte est stockée.
 
+### Mot de passe temporaire de l’administrateur (migration 0009)
+
+La migration 0009 ajoute `must_change_password` avec la valeur `0` pour les comptes existants. Elle ne crée aucun compte et ne change aucun mot de passe. Après avoir appliqué les migrations et déployé le Worker, l’initialisation manuelle se fait depuis `cloudflare/api` :
+
+```powershell
+npm run admin:temporary-password
+```
+
+Cette commande cible uniquement le compte existant `admin@toutsuiteannonces.com`, révoque ses anciennes sessions, génère un mot de passe aléatoire et l’affiche une seule fois dans le terminal. Elle ne crée pas le compte s’il est absent. Seuls le hachage et le sel sont enregistrés ; le changement est obligatoire à la première connexion et l’espace administrateur reste bloqué jusqu’au remplacement. `POST /auth/change-password` vérifie l’ancien mot de passe, conserve la session courante et révoque les autres sessions.
+
 ## Inscription et connexion
 Le site appelle `POST /auth/register`, puis utilise le jeton retourné. Pour rester compatible
 avec le Worker déjà déployé qui ne retourne pas de jeton à l'inscription, le site appelle

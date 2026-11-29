@@ -1,4 +1,6 @@
 # TOUT∞SUITE ANNONCES
+- [x] Ajouter le changement sécurisé du mot de passe et le script manuel pour le seul compte admin@toutsuiteannonces.com : migration 0009, API, formulaire obligatoire, blocage admin et 136 tests réussis.
+- [ ] Initialiser et vérifier le mot de passe temporaire réel : /auth/change-password renvoie encore 404 en ligne le 29 novembre 2026 ; appliquer 0009, déployer le Worker, exécuter manuellement admin:temporary-password puis redéployer le frontend.
 - [x] Ajouter le suivi analytique des validations, refus, archivages et suspensions : migration 0008, API protégée, périodes 7/30/90 jours, historique et 127 tests réussis.
 - [ ] Vérifier le suivi administrateur réel : /admin/activity renvoie encore 404 sur l’API en ligne le 29 novembre 2026 ; appliquer la migration additive 0008, déployer le Worker puis le frontend.
 - [x] Ajouter l’administration sécurisée des utilisateurs, boutiques et annonces : API D1 avec rôles séparés, fonctions serveur, page française et 117 tests réussis ; compte initial admin@toutsuiteannonces.com prévu si déjà inscrit.

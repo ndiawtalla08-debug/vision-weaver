@@ -20,6 +20,7 @@ import type { ReactNode } from 'react'
 
 import cover from '@/assets/profile-cover.jpg'
 import { AvatarUpload, ProfileForm } from './profile-editor'
+import { PasswordChangeForm } from './password-change-form'
 import { readAvatar } from '@/lib/profile.functions'
 import {
   loginD1,
@@ -125,11 +126,36 @@ useEffect(() => {
     }
   }, [favoriteState.user?.id])
 
+  const mustChangePassword = favoriteState.user?.must_change_password === true
+  const logoutButton = (
+    <Button
+      variant="outline"
+      disabled={busy}
+      className="w-full"
+      onClick={async () => {
+        setBusy(true)
+
+        try {
+          const result = await logout()
+          favoriteState.clear()
+          setError(result.error)
+        } catch {
+          setError('Déconnexion impossible. Veuillez réessayer.')
+        } finally {
+          setBusy(false)
+        }
+      }}
+    >
+      <LogOut />
+      Me déconnecter
+    </Button>
+  )
+
   return (
     <main className="container-site page-main">
       <div
         className={`mx-auto ${
-          favoriteState.user ? 'max-w-5xl' : 'max-w-md'
+          favoriteState.user && !mustChangePassword ? 'max-w-5xl' : 'max-w-md'
         }`}
       >
         {!favoriteState.user && (
@@ -145,38 +171,21 @@ useEffect(() => {
         {favoriteState.loading ? (
           <p role="status">Chargement du compte…</p>
         ) : favoriteState.user ? (
-          <ProfileCard
-            email={favoriteState.user.email}
-            isAdmin={favoriteState.user.role === 'admin'}
-            profile={profile}
-            onProfile={setProfile}
-            favorites={favoriteState.items.length}
-            logout={
-              <Button
-                variant="outline"
-                disabled={busy}
-                className="w-full"
-                onClick={async () => {
-                  setBusy(true)
-
-                  try {
-                    const result = await logout()
-                    favoriteState.clear()
-                    setError(result.error)
-                  } catch {
-                    setError(
-                      'Déconnexion impossible. Veuillez réessayer.',
-                    )
-                  } finally {
-                    setBusy(false)
-                  }
-                }}
-              >
-                <LogOut />
-                Me déconnecter
-              </Button>
-            }
-          />
+          mustChangePassword ? (
+            <section className="rounded-md border border-border bg-card p-6">
+              <PasswordChangeForm required onChanged={() => favoriteState.refresh()} />
+              <div className="mt-5 border-t border-border pt-5">{logoutButton}</div>
+            </section>
+          ) : (
+            <ProfileCard
+              email={favoriteState.user.email}
+              isAdmin={favoriteState.user.role === 'admin'}
+              profile={profile}
+              onProfile={setProfile}
+              favorites={favoriteState.items.length}
+              logout={logoutButton}
+            />
+          )
         ) : (
           <form
             className="mt-7"
@@ -555,6 +564,7 @@ function ProfileCard({
   }
 />
 
+            <PasswordChangeForm />
             {logout}
           </div>
         </section>

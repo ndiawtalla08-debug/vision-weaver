@@ -276,7 +276,8 @@ async function exchangeGoogleCode(c: Ctx): Promise<Response> {
   }
 
   const user = await c.env.DB.prepare(`
-    SELECT u.id, u.email, u.status, COALESCE((SELECT ur.role FROM user_roles ur WHERE ur.user_id = u.id
+    SELECT u.id, u.email, u.status, u.must_change_password,
+      COALESCE((SELECT ur.role FROM user_roles ur WHERE ur.user_id = u.id
       ORDER BY CASE ur.role WHEN 'admin' THEN 0 WHEN 'seller' THEN 1 ELSE 2 END LIMIT 1), 'user') AS role
     FROM users u
     WHERE u.id = ?
@@ -285,6 +286,7 @@ async function exchangeGoogleCode(c: Ctx): Promise<Response> {
     email: string
     role: string
     status: string
+    must_change_password: number
   }>()
 
   if (!user || user.status !== 'active') {
@@ -305,7 +307,8 @@ async function exchangeGoogleCode(c: Ctx): Promise<Response> {
     user: {
       id: user.id,
       email: user.email,
-      role: user.role
+      role: user.role,
+      must_change_password: user.must_change_password === 1
     }
   })
 }

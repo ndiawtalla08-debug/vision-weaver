@@ -99,6 +99,17 @@ describe("Administration D1", () => {
     }
   });
 
+  it("bloque l’administration tant que le mot de passe temporaire n’est pas remplacé", async () => {
+    const test = setup("GET", "/admin/overview", undefined, {
+      id: "admin-1",
+      email: "admin@example.org",
+      role: "admin",
+      must_change_password: 1,
+    });
+    await expect(test.run()).rejects.toMatchObject({ status: 403 });
+    expect(test.statements).toHaveLength(0);
+  });
+
   it("retourne les compteurs réels et borne chaque liste à 200 éléments", async () => {
     const overview = await (await setup("GET", "/admin/overview").run()).json();
     expect(overview.overview).toEqual({

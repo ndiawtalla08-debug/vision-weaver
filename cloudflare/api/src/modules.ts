@@ -380,9 +380,22 @@ r('PATCH', '/announcements/:id/contact', async c => {
   return json({ ok: true })
 })
 r('PATCH', '/admin/announcements/:id', async c => {
-  requireAdmin(c); const b = await body(c.req)
-  await c.env.DB.prepare(`UPDATE announcements SET status = ?, updated_at = datetime('now') WHERE id = ?`).bind(str(b.status, 'statut', 10)!, c.params['id']).run()
+  requireAdmin(c); const b = await body(c.req); const status = str(b.status, 'statut', 10)!
+  if (!['pending','published','rejected','archived'].includes(status)) throw new HttpError(400, 'Statut invalide.')
+  await c.env.DB.prepare(`UPDATE announcements SET status = ?, updated_at = datetime('now') WHERE id = ?`).bind(status, c.params['id']).run()
   return json({ ok: true })
+})
+
+r('GET', '/my/announcements', async c => {
+  const u = requireUser(c)
+  const { results } = await c.env.DB.prepare(`SELECT a.id, a.title, a.description, a.price, a.city, a.category_id, a.status, a.created_at, a.updated_at, a.contact_phone, a.contact_email,
+      (SELECT url FROM announcement_images i WHERE i.announcement_id = a.id ORDER BY position ASC LIMIT 1) AS image
+    FROM announcements a WHERE a.user_id = ? ORDER BY a.created_at DESC`).bind(u.id).all()
+  const announcements = await Promise.all((results || []).map(async (row: any) => {
+    const { results: photos } = await c.env.DB.prepare('SELECT id, url, position FROM announcement_images WHERE announcement_id=? ORDER BY position').bind(row.id).all()
+    return {...row, images:photos}
+  }))
+  return json({ announcements })
 })
 
 // ---------- Favoris ----------

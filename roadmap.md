@@ -1,4 +1,5 @@
 # TOUT∞SUITE ANNONCES
+- [ ] Vérifier création, modification et suppression d’une annonce sur le site officiel avec un compte de test : frontend déployé confirmé le 29 novembre 2026, chargement connecté bloqué par /me/announcements absent dans l’API déployée ; migration 0006 et déploiement API à confirmer avant reprise.
 - [x] Préparer le formulaire sécurisé et la boîte de réception vendeur D1 ; 17 tests réussis et refus honnête de l’envoi vérifié sur l’API réelle.
 - [ ] Vérifier envoi et lecture propriétaire réels : déploiement Cloudflare et migration 0003 nécessaires ; aucun accès de déploiement disponible ici.
 - [x] Préparer les contacts publics des annonces dans D1 et l’API avec contrôle propriétaire ; tests de validation et confidentialité réussis.

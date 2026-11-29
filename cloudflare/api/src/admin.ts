@@ -209,6 +209,13 @@ r("PATCH", "/admin/users/:id", async (c) => {
         role,
       ),
     );
+    if (role !== target.role)
+      statements.push(
+        c.env.DB.prepare(
+          `INSERT INTO admin_audit_log (id, actor_id, action, entity_type, entity_id, label, details)
+          VALUES (?, ?, 'role_change', 'user', ?, NULL, ?)`,
+        ).bind(`${id}-${Date.now()}`, admin.id, id, JSON.stringify({ from: target.role, to: role })),
+      );
   }
   if (status === "suspended")
     statements.push(c.env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(id));

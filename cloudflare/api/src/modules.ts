@@ -5,6 +5,7 @@ import { publicContacts } from './announcement-contacts'
 import { googleAuthRoutes } from './google-auth'
 import { myAnnouncementRoutes, publicAnnouncementsSql, shapeAnnouncement } from './my-announcements'
 import { adminRoutes } from './admin'
+import { adminConsoleRoutes } from './admin-console'
 
 type Handler = (c: Ctx) => Promise<Response>
 export const routes: [string, string, Handler][] = [
@@ -12,6 +13,7 @@ export const routes: [string, string, Handler][] = [
   ...googleAuthRoutes,
   ...myAnnouncementRoutes,
   ...adminRoutes,
+  ...adminConsoleRoutes,
 ]
 const r = (method: string, path: string, h: Handler) => routes.push([method, path, h])
 const SESSION_DAYS = 30

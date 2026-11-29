@@ -128,3 +128,15 @@ Le site expose `/admin` et un raccourci visible uniquement pour une session dont
 - `PATCH /admin/announcements/ID` : `pending`, `published`, `rejected` ou `archived` ; publier un brouillon retire son indicateur privé.
 
 Après déploiement, tester avec le compte administrateur et un compte ordinaire : le premier charge les trois listes et l’activité, le second reçoit 403 sans données. Effectuer les essais de changement de statut uniquement sur des comptes, boutiques et annonces de test. L’onglet Activité mesure les validations, refus, archivages et suspensions sur 7, 30 ou 90 jours ; l’historique commence après l’activation, sans reconstitution fictive des actions antérieures.
+
+## Console d’administration (migration 0010)
+
+Migration additive `0010_admin_console.sql` : tables `admin_audit_log` et `reports`. Nouvelles routes, toutes protégées par `requireAdmin` sauf `POST /reports` (membre connecté) :
+
+- `GET /admin/stats?period=7|30|90|365` — compteurs réels et séries d’évolution.
+- `DELETE /admin/announcements/:id`, `DELETE /admin/stores/:id`, `DELETE /admin/users/:id` (corps `{ "confirm_email": "…" }`).
+- `POST /admin/bulk-delete` — `{ "type": "announcements" | "stores", "ids": [...] }`, 50 maximum.
+- `POST /reports`, `GET /admin/reports?status=open|resolved|dismissed|all`, `PATCH /admin/reports/:id`.
+- `GET /admin/audit` — 100 dernières opérations sensibles.
+
+Les suppressions nettoient D1 (cascade) puis les photos R2 qui ne sont plus référencées. Appliquer la migration **avant** de déployer : les changements de rôle écrivent dans `admin_audit_log`.

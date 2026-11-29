@@ -1,3 +1,16 @@
+import {
+  adminAuditEntrySchema,
+  adminBulkDeleteSchema,
+  adminDeleteSchema,
+  adminReportSchema,
+  adminReportUpdateSchema,
+  adminStatsPeriodSchema,
+  adminStatsSchema,
+  reportCreateSchema,
+  type AdminAuditEntry,
+  type AdminReport,
+  type AdminStats,
+} from "./admin-schema";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { D1AccessError, d1Request, requireD1Session } from "./d1-session.server";
@@ -102,6 +115,97 @@ export const updateAdminAnnouncement = createServerFn({ method: "POST" })
       const { token } = await requireD1Admin();
       await d1Request(`/admin/announcements/${data.id}`, token, "PATCH", { status: data.status });
       return { error: null, status: 200 };
+    } catch (error) {
+      return failure(error);
+    }
+  });
+
+// ---------- Console d’administration ----------
+
+
+export const readAdminStats = createServerFn({ method: "GET" })
+  .inputValidator((input) => adminStatsPeriodSchema.parse(input))
+  .handler(async ({ data }): Promise<{ stats: AdminStats | null; error: string | null; status: number }> => {
+    try {
+      const { token } = await requireD1Admin();
+      const response = await d1Request(`/admin/stats?period=${data}`, token);
+      return { stats: adminStatsSchema.parse(z.object({ stats: z.unknown() }).parse(response).stats), error: null, status: 200 };
+    } catch (error) {
+      return { stats: null, ...failure(error) };
+    }
+  });
+
+export const readAdminModeration = createServerFn({ method: "GET" }).handler(
+  async (): Promise<{ reports: AdminReport[]; audit: AdminAuditEntry[]; error: string | null; status: number }> => {
+    try {
+      const { token } = await requireD1Admin();
+      const [reports, audit] = await Promise.all([
+        d1Request("/admin/reports?status=all", token),
+        d1Request("/admin/audit", token),
+      ]);
+      return {
+        reports: z.object({ reports: z.array(adminReportSchema) }).parse(reports).reports,
+        audit: z.object({ audit: z.array(adminAuditEntrySchema) }).parse(audit).audit,
+        error: null,
+        status: 200,
+      };
+    } catch (error) {
+      return { reports: [], audit: [], ...failure(error) };
+    }
+  },
+);
+
+export const deleteAdminEntity = createServerFn({ method: "POST" })
+  .inputValidator((input) => adminDeleteSchema.parse(input))
+  .handler(async ({ data }): Promise<WriteResult> => {
+    try {
+      const { token } = await requireD1Admin();
+      const path = data.type === "user" ? "users" : data.type === "store" ? "stores" : "announcements";
+      await d1Request(
+        `/admin/${path}/${data.id}`,
+        token,
+        "DELETE",
+        data.type === "user" ? { confirm_email: data.confirm_email ?? "" } : undefined,
+      );
+      return { error: null, status: 200 };
+    } catch (error) {
+      return failure(error);
+    }
+  });
+
+export const bulkDeleteAdmin = createServerFn({ method: "POST" })
+  .inputValidator((input) => adminBulkDeleteSchema.parse(input))
+  .handler(async ({ data }): Promise<WriteResult & { deleted: number; failed: number }> => {
+    try {
+      const { token } = await requireD1Admin();
+      const response = z
+        .object({ deleted: z.array(z.string()), failed: z.array(z.string()) })
+        .parse(await d1Request("/admin/bulk-delete", token, "POST", data));
+      return { error: null, status: 200, deleted: response.deleted.length, failed: response.failed.length };
+    } catch (error) {
+      return { ...failure(error), deleted: 0, failed: 0 };
+    }
+  });
+
+export const updateAdminReport = createServerFn({ method: "POST" })
+  .inputValidator((input) => adminReportUpdateSchema.parse(input))
+  .handler(async ({ data }): Promise<WriteResult> => {
+    try {
+      const { token } = await requireD1Admin();
+      await d1Request(`/admin/reports/${data.id}`, token, "PATCH", { status: data.status });
+      return { error: null, status: 200 };
+    } catch (error) {
+      return failure(error);
+    }
+  });
+
+export const createReport = createServerFn({ method: "POST" })
+  .inputValidator((input) => reportCreateSchema.parse(input))
+  .handler(async ({ data }): Promise<WriteResult> => {
+    try {
+      const { token } = await requireD1Session();
+      await d1Request("/reports", token, "POST", data);
+      return { error: null, status: 201 };
     } catch (error) {
       return failure(error);
     }

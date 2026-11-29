@@ -137,10 +137,12 @@ describe("Administration D1", () => {
   it("enregistre les rôles dans user_roles et jamais dans la table des comptes", async () => {
     const test = setup("PATCH", "/admin/users/target-1", { role: "seller" });
     expect((await (await test.run()).json()).role).toBe("seller");
-    expect(test.writes.map((item) => item.sql)).toEqual([
+    expect(test.writes.map((item) => item.sql).slice(0, 2)).toEqual([
       "DELETE FROM user_roles WHERE user_id = ?",
       "INSERT INTO user_roles (id, user_id, role) VALUES (?, ?, ?)",
     ]);
+    expect(test.writes.some((item) => item.sql.includes("UPDATE users"))).toBe(false);
+    expect(test.writes[2].sql).toContain("admin_audit_log");
     expect(test.writes[1].values).toEqual(["target-1-seller", "target-1", "seller"]);
   });
 

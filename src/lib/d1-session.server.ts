@@ -16,6 +16,12 @@ type D1Path =
   | '/admin/users'
   | '/admin/stores'
   | '/admin/announcements'
+  | `/admin/stats?period=${7 | 30 | 90 | 365}`
+  | `/admin/reports?status=${'open' | 'resolved' | 'dismissed' | 'all'}`
+  | `/admin/reports/${string}`
+  | '/admin/audit'
+  | '/admin/bulk-delete'
+  | '/reports'
   | `/admin/users/${string}`
   | `/admin/stores/${string}`
   | `/admin/announcements/${string}`

@@ -10,7 +10,18 @@ import {
   CalendarDays,
   CheckCircle2,
   Clock3,
+  CreditCard,
+  Flag,
+  Heart,
+  LayoutDashboard,
+  LogOut,
   Mail,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Settings,
+  Tags,
+  Trash2,
   Megaphone,
   RefreshCw,
   Search,
@@ -29,7 +40,13 @@ import {
   updateAdminAnnouncement,
   updateAdminStore,
   updateAdminUser,
+  readAdminModeration,
+  deleteAdminEntity,
+  bulkDeleteAdmin,
+  updateAdminReport,
 } from "@/lib/admin.functions";
+import { logoutD1 } from "@/lib/favorites.functions";
+import { AuditPanel, DeleteDialog, ModerationPanel, StatsPanel, type DeleteRequest } from "./admin-console";
 import type {
   AdminActivity as AdminActivityData,
   AdminActivityDays,
@@ -38,16 +55,15 @@ import type {
   AdminRole,
   AdminStore,
   AdminUser,
+  AdminReport,
+  AdminAuditEntry,
 } from "@/lib/admin-schema";
 
-type Tab = "users" | "stores" | "announcements" | "activity";
+type Section =
+  | "dashboard" | "users" | "stores" | "announcements" | "categories" | "messages"
+  | "favorites" | "payments" | "moderation" | "activity" | "settings" | "security";
 type WriteResult = { error: string | null; status: number };
-const tabs: { id: Tab; label: string; icon: typeof Users }[] = [
-  { id: "users", label: "Utilisateurs", icon: Users },
-  { id: "stores", label: "Boutiques", icon: Store },
-  { id: "announcements", label: "Annonces", icon: Megaphone },
-  { id: "activity", label: "Activité", icon: Activity },
-];
+const PAGE_SIZE = 20;
 const labels: Record<string, string> = {
   active: "Actif",
   suspended: "Suspendu",
@@ -118,7 +134,6 @@ export function AdminDashboard() {
   const [status, setStatus] = useState(0);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState("");
-  const [tab, setTab] = useState<Tab>("users");
   const [search, setSearch] = useState("");
 
   const load = useCallback(async () => {
@@ -190,7 +205,7 @@ export function AdminDashboard() {
     const matches = (...values: (string | null)[]) =>
       !normalized || values.some((value) => value?.toLocaleLowerCase("fr").includes(normalized));
     return {
-      users: dashboard.users.filter((item) => matches(item.email, item.full_name, item.city)),
+      users: dashboard.users.filter((item) => matches(item.email, item.full_name, item.city, item.phone)),
       stores: dashboard.stores.filter((item) =>
         matches(item.name, item.slug, item.owner_email, item.owner_name),
       ),
@@ -199,264 +214,441 @@ export function AdminDashboard() {
       ),
     };
   }, [dashboard, normalized]);
-  const tabCounts: Record<Tab, number> = {
-    users: dashboard?.users.length ?? 0,
-    stores: dashboard?.stores.length ?? 0,
-    announcements: dashboard?.announcements.length ?? 0,
-    activity: activity?.total ?? 0,
+  const [section, setSection] = useState<Section>("dashboard");
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [sort, setSort] = useState<"recent" | "oldest" | "price-asc" | "price-desc">("recent");
+  const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [pendingDelete, setPendingDelete] = useState<DeleteRequest | null>(null);
+  const [moderation, setModeration] = useState<{ reports: AdminReport[]; audit: AdminAuditEntry[] }>({ reports: [], audit: [] });
+  const readMod = useServerFn(readAdminModeration);
+  const removeEntity = useServerFn(deleteAdminEntity);
+  const removeMany = useServerFn(bulkDeleteAdmin);
+  const changeReport = useServerFn(updateAdminReport);
+  const logout = useServerFn(logoutD1);
+  const loadModeration = useCallback(async () => {
+    try {
+      const result = await readMod();
+      if (!result.error) setModeration({ reports: result.reports, audit: result.audit });
+    } catch {
+      /* rubrique facultative tant que la migration 0010 n’est pas appliquée */
+    }
+  }, [readMod]);
+  useEffect(() => {
+    if (dashboard) void loadModeration();
+  }, [dashboard, loadModeration]);
+  useEffect(() => {
+    setPage(1);
+    setSelected([]);
+  }, [section, search, statusFilter, sort]);
+
+  const me = dashboard?.users.find((u) => u.id === dashboard.current_user_id);
+  const openReports = moderation.reports.filter((r) => r.status === "open").length;
+
+  const lists = useMemo(() => {
+    const byStatus = <T extends { status: string }>(items: T[]) =>
+      statusFilter === "all" ? items : items.filter((i) => i.status === statusFilter);
+    const announcements = byStatus(filtered.announcements).slice().sort((a, b) => {
+      if (sort === "price-asc") return (a.price ?? 0) - (b.price ?? 0);
+      if (sort === "price-desc") return (b.price ?? 0) - (a.price ?? 0);
+      const diff = a.created_at.localeCompare(b.created_at);
+      return sort === "oldest" ? diff : -diff;
+    });
+    return { users: byStatus(filtered.users), stores: byStatus(filtered.stores), announcements };
+  }, [filtered, statusFilter, sort]);
+  const current = section === "users" ? lists.users : section === "stores" ? lists.stores : lists.announcements;
+  const pages = Math.max(1, Math.ceil(current.length / PAGE_SIZE));
+  const slice = <T,>(items: T[]) => items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  async function confirmDelete(confirmEmail?: string) {
+    if (!pendingDelete) return;
+    const request = pendingDelete;
+    setBusy("delete");
+    setError(null);
+    setNotice("");
+    try {
+      if (request.type === "bulk-announcements" || request.type === "bulk-stores") {
+        const result = await removeMany({
+          data: { type: request.type === "bulk-stores" ? "stores" : "announcements", ids: request.ids },
+        });
+        if (result.error) setError(result.error);
+        else setNotice(`${result.deleted} élément(s) supprimé(s) définitivement${result.failed ? `, ${result.failed} en échec` : ""}.`);
+      } else {
+        const result = await removeEntity({
+          data: {
+            type: request.type,
+            id: request.ids[0] ?? "",
+            ...(request.type === "user" ? { confirm_email: confirmEmail ?? "" } : {}),
+          },
+        });
+        if (result.error) setError(result.error);
+        else setNotice(`« ${request.label} » a été supprimé définitivement.`);
+      }
+      setSelected([]);
+      setPendingDelete(null);
+      await Promise.all([load(), loadModeration()]);
+    } catch {
+      setError("Suppression non confirmée par le serveur. Rechargez avant de réessayer.");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  const nav: { id: Section; label: string; icon: typeof Users; badge?: number | undefined }[] = [
+    { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { id: "users", label: "Utilisateurs", icon: Users, badge: dashboard?.users.length },
+    { id: "stores", label: "Boutiques", icon: Store, badge: dashboard?.overview.pending_stores },
+    { id: "announcements", label: "Annonces", icon: Megaphone, badge: dashboard?.overview.pending_announcements },
+    { id: "categories", label: "Catégories", icon: Tags },
+    { id: "messages", label: "Messages", icon: Mail },
+    { id: "favorites", label: "Favoris", icon: Heart },
+    { id: "payments", label: "Transactions", icon: CreditCard },
+    { id: "moderation", label: "Modération", icon: Flag, badge: openReports },
+    { id: "activity", label: "Activité admin", icon: Activity },
+    { id: "settings", label: "Paramètres", icon: Settings },
+    { id: "security", label: "Sécurité", icon: ShieldCheck },
+  ];
+  const go = (id: string) => {
+    setSection(id as Section);
+    setSearch("");
+    setStatusFilter("all");
+    setMobileOpen(false);
   };
-  const resultCounts: Record<Tab, number> = {
-    users: filtered.users.length,
-    stores: filtered.stores.length,
-    announcements: filtered.announcements.length,
-    activity: activity?.events.length ?? 0,
+  const statusOptions: Record<string, [string, string][]> = {
+    users: [["active", "Actifs"], ["suspended", "Suspendus"]],
+    stores: [["pending", "En attente"], ["active", "Validées"], ["suspended", "Suspendues"]],
+    announcements: [["published", "Publiées"], ["pending", "En attente"], ["rejected", "Refusées"], ["archived", "Archivées / expirées"]],
   };
-  const resultCount = resultCounts[tab];
+
+  if (!dashboard)
+    return (
+      <main className="container-site page-main">
+        {loading ? (
+          <div className="empty-state" role="status">
+            <ShieldCheck className="mx-auto mb-4 size-10 text-primary" />
+            Vérification de vos droits…
+          </div>
+        ) : (
+          <div className="empty-state rounded-md border border-border bg-card">
+            {status === 403 ? <ShieldCheck className="mx-auto mb-4 size-12 text-primary" /> : <UserRound className="mx-auto mb-4 size-12 text-primary" />}
+            <h1 className="mb-2 text-2xl text-foreground">
+              {status === 403 ? "Accès réservé aux administrateurs" : status === 401 ? "Connexion requise" : "Administration indisponible"}
+            </h1>
+            <p className="mb-5">
+              {status === 403
+                ? error ?? "Votre compte est connecté, mais ne possède pas le rôle administrateur."
+                : status === 401
+                  ? "Connectez-vous avec un compte administrateur pour continuer."
+                  : "Aucune donnée privée n’a été affichée. Vérifiez que la dernière version de l’API est déployée."}
+            </p>
+            <Button asChild>
+              <Link to="/mon-compte">
+                {status === 401 ? "Me connecter" : "Retour à mon compte"}
+                <ArrowRight />
+              </Link>
+            </Button>
+          </div>
+        )}
+      </main>
+    );
+
+  const sidebar = (
+    <nav aria-label="Administration" className="flex h-full flex-col">
+      <div className={`flex items-center gap-2 border-b border-sidebar-border px-4 py-4 ${collapsed ? "lg:justify-center lg:px-2" : ""}`}>
+        <img src="/icon-192.png" alt="" className="size-9 rounded-md" />
+        <div className={collapsed ? "lg:hidden" : ""}>
+          <strong className="block font-sans text-sm tracking-wide">TOUT∞SUITE</strong>
+          <span className="text-[11px] uppercase tracking-widest text-primary">Administration</span>
+        </div>
+      </div>
+      <ul className="flex-1 space-y-0.5 overflow-y-auto p-2">
+        {nav.map(({ id, label, icon: Icon, badge }) => (
+          <li key={id}>
+            <button
+              type="button"
+              title={label}
+              onClick={() => go(id)}
+              aria-current={section === id ? "page" : undefined}
+              className={`flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-sm transition-colors ${collapsed ? "lg:justify-center lg:px-0" : ""} ${section === id ? "bg-primary font-semibold text-primary-foreground" : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-foreground"}`}
+            >
+              <Icon className="size-4 shrink-0" />
+              <span className={`flex-1 text-left ${collapsed ? "lg:hidden" : ""}`}>{label}</span>
+              {Boolean(badge) && (
+                <span className={`rounded-full bg-sidebar-accent px-2 text-[11px] text-sidebar-foreground ${collapsed ? "lg:hidden" : ""}`}>{badge}</span>
+              )}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="border-t border-sidebar-border p-3">
+        <div className={`mb-2 flex items-center gap-2 ${collapsed ? "lg:justify-center" : ""}`}>
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground">
+            {(me?.full_name || me?.email || "A").charAt(0).toUpperCase()}
+          </span>
+          <div className={`min-w-0 ${collapsed ? "lg:hidden" : ""}`}>
+            <p className="truncate text-sm font-semibold">{me?.full_name || me?.email}</p>
+            <p className="text-[11px] text-primary">Administrateur</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          title="Déconnexion"
+          onClick={async () => {
+            await logout().catch(() => undefined);
+            window.location.href = "/mon-compte";
+          }}
+          className={`flex min-h-10 w-full items-center gap-2 rounded-md px-3 text-sm text-sidebar-foreground/80 hover:bg-sidebar-accent ${collapsed ? "lg:justify-center lg:px-0" : ""}`}
+        >
+          <LogOut className="size-4" />
+          <span className={collapsed ? "lg:hidden" : ""}>Déconnexion</span>
+        </button>
+      </div>
+    </nav>
+  );
+
+  const listSection = section === "users" || section === "stores" || section === "announcements";
+  const pageIds = section === "announcements" ? slice(lists.announcements).map((a) => a.id) : section === "stores" ? slice(lists.stores).map((s) => s.id) : [];
+  const toggle = (value: string) => setSelected((list) => (list.includes(value) ? list.filter((v) => v !== value) : [...list, value]));
 
   return (
-    <main className="container-site page-main">
-      <div className="mb-6 flex flex-col gap-4 sm:mb-7 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
-        <div>
-          <p className="eyebrow mb-2">Espace réservé</p>
-          <h1 className="flex items-center gap-3 text-3xl sm:text-4xl">
-            <ShieldCheck className="size-8 shrink-0 text-primary sm:size-9" />
-            Administration
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            Gérez les accès, validez les boutiques et modérez les annonces. Chaque action est
-            vérifiée par le serveur.
-          </p>
+    <div className="admin-shell flex min-h-dvh w-full bg-secondary/40">
+      <aside className={`sticky top-0 hidden h-dvh shrink-0 bg-sidebar text-sidebar-foreground transition-[width] duration-200 lg:block ${collapsed ? "w-[72px]" : "w-64"}`}>
+        {sidebar}
+      </aside>
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <button type="button" aria-label="Fermer le menu" className="absolute inset-0 bg-foreground/50" onClick={() => setMobileOpen(false)} />
+          <aside className="relative h-full w-72 max-w-[85vw] bg-sidebar text-sidebar-foreground shadow-xl">{sidebar}</aside>
         </div>
-        {dashboard && (
-          <Button
-            variant="outline"
-            className="h-11 w-full sm:h-10 sm:w-auto"
-            disabled={loading || activityLoading || Boolean(busy)}
-            onClick={() => void Promise.all([load(), loadActivity(activityDays)])}
-          >
-            <RefreshCw className={loading || activityLoading ? "animate-spin" : ""} />
-            Actualiser
-          </Button>
-        )}
-      </div>
-
-      {error && (
-        <p role="alert" className="notice mb-5">
-          {error}
-        </p>
       )}
-      {notice && (
-        <p
-          role="status"
-          className="mb-5 rounded-md border border-success/40 bg-success/10 p-3 text-sm"
-        >
-          {notice}
-        </p>
-      )}
-
-      {loading && !dashboard ? (
-        <div className="empty-state" role="status">
-          <ShieldCheck className="mx-auto mb-4 size-10 text-primary" />
-          Vérification de vos droits…
-        </div>
-      ) : !dashboard ? (
-        <div className="empty-state rounded-md border border-border bg-card">
-          {status === 403 ? (
-            <ShieldCheck className="mx-auto mb-4 size-12 text-primary" />
-          ) : (
-            <UserRound className="mx-auto mb-4 size-12 text-primary" />
-          )}
-          <h2 className="mb-2 text-2xl text-foreground">
-            {status === 403
-              ? "Accès réservé aux administrateurs"
-              : status === 401
-                ? "Connexion requise"
-                : "Administration indisponible"}
-          </h2>
-          <p className="mb-5">
-            {status === 403
-              ? "Votre compte est connecté, mais ne possède pas le rôle administrateur."
-              : status === 401
-                ? "Connectez-vous avec un compte administrateur pour continuer."
-                : "Aucune donnée privée n’a été affichée. Vérifiez que la dernière version de l’API est déployée."}
-          </p>
-          <Button asChild>
-            <Link to="/mon-compte">
-              {status === 401 ? "Me connecter" : "Retour à mon compte"}
-              <ArrowRight />
-            </Link>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-background/95 px-4 backdrop-blur sm:px-6">
+          <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Ouvrir le menu" onClick={() => setMobileOpen(true)}>
+            <Menu />
           </Button>
-        </div>
-      ) : (
-        <>
-          <section
-            aria-label="Vue d’ensemble"
-            className="mb-7 grid grid-cols-2 gap-3 lg:grid-cols-5"
-          >
-            {[
-              { label: "Utilisateurs", value: dashboard.overview.users, icon: Users },
-              { label: "Boutiques", value: dashboard.overview.stores, icon: Store },
-              { label: "Annonces", value: dashboard.overview.announcements, icon: Megaphone },
-              {
-                label: "Boutiques à valider",
-                value: dashboard.overview.pending_stores,
-                icon: Clock3,
-              },
-              {
-                label: "Annonces à valider",
-                value: dashboard.overview.pending_announcements,
-                icon: Archive,
-              },
-            ].map(({ label, value, icon: Icon }) => (
-              <div key={label} className="rounded-md border border-border bg-card p-4">
-                <Icon className="mb-3 size-5 text-primary" />
-                <strong className="block text-2xl">{value}</strong>
-                <span className="text-xs text-muted-foreground">{label}</span>
+          <Button variant="ghost" size="icon" className="hidden lg:inline-flex" aria-label={collapsed ? "Déplier le menu" : "Replier le menu"} onClick={() => setCollapsed((v) => !v)}>
+            {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
+          </Button>
+          <h1 className="min-w-0 flex-1 truncate font-sans text-base font-semibold sm:text-lg">{nav.find((n) => n.id === section)?.label}</h1>
+          <Button variant="outline" size="sm" disabled={loading || Boolean(busy)} onClick={() => void Promise.all([load(), loadActivity(activityDays), loadModeration()])}>
+            <RefreshCw className={loading ? "animate-spin" : ""} />
+            <span className="hidden sm:inline">Actualiser</span>
+          </Button>
+        </header>
+        <main className="admin-main w-full min-w-0 flex-1 space-y-5 p-4 pb-28 sm:p-6 lg:pb-8">
+          {error && <p role="alert" className="notice">{error}</p>}
+          {notice && <p role="status" className="rounded-md border border-success/40 bg-success/10 p-3 text-sm">{notice}</p>}
+
+          {section === "dashboard" && <StatsPanel onNavigate={go} />}
+
+          {listSection && (
+            <>
+              <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3 shadow-sm sm:flex-row sm:flex-wrap sm:items-center">
+                <label className="relative block flex-1 sm:min-w-64">
+                  <span className="sr-only">Rechercher</span>
+                  <Search className="pointer-events-none absolute left-3 top-3 size-4 text-muted-foreground" />
+                  <input
+                    className="form-input min-h-11 pl-10 text-base sm:text-sm"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder={section === "announcements" ? "Titre, auteur, téléphone, ville…" : "Nom, e-mail, téléphone ou ville…"}
+                  />
+                </label>
+                <select aria-label="Filtrer par statut" className="form-input min-h-11 text-base sm:w-48 sm:text-sm" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+                  <option value="all">Tous les statuts</option>
+                  {statusOptions[section]?.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
+                {section === "announcements" && (
+                  <select aria-label="Trier" className="form-input min-h-11 text-base sm:w-48 sm:text-sm" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>
+                    <option value="recent">Plus récentes</option>
+                    <option value="oldest">Plus anciennes</option>
+                    <option value="price-asc">Prix croissant</option>
+                    <option value="price-desc">Prix décroissant</option>
+                  </select>
+                )}
               </div>
-            ))}
-          </section>
+              {selected.length > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">
+                  <span>{selected.length} sélectionné(s)</span>
+                  <div className="flex gap-2">
+                    <Button size="sm" variant="outline" onClick={() => setSelected([])}>Désélectionner</Button>
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      onClick={() =>
+                        setPendingDelete({
+                          type: section === "stores" ? "bulk-stores" : "bulk-announcements",
+                          ids: selected,
+                          label: `${selected.length} ${section === "stores" ? "boutique(s)" : "annonce(s)"} sélectionnée(s)`,
+                          detail: section === "stores" ? "Leurs produits et photos seront aussi supprimés." : "Leurs photos et favoris associés seront aussi supprimés.",
+                        })
+                      }
+                    >
+                      <Trash2 />
+                      Supprimer la sélection
+                    </Button>
+                  </div>
+                </div>
+              )}
+              <section className="overflow-hidden rounded-lg border border-border bg-card shadow-sm" aria-live="polite">
+                <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5">
+                  {section !== "users" && pageIds.length > 0 ? (
+                    <label className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        className="size-4"
+                        checked={pageIds.every((v) => selected.includes(v))}
+                        onChange={(e) => setSelected(e.target.checked ? [...new Set([...selected, ...pageIds])].slice(0, 50) : selected.filter((v) => !pageIds.includes(v)))}
+                      />
+                      Tout sélectionner
+                    </label>
+                  ) : (
+                    <span className="text-sm font-semibold">Liste</span>
+                  )}
+                  <span className="text-xs text-muted-foreground">{current.length} résultat{current.length > 1 ? "s" : ""}</span>
+                </div>
+                {current.length === 0 ? (
+                  <p className="empty-state">Aucun résultat pour ces critères.</p>
+                ) : (
+                  <div className="divide-y divide-border">
+                    {section === "users" &&
+                      slice(lists.users).map((user) => (
+                        <UserRow
+                          key={user.id}
+                          user={user}
+                          currentUserId={dashboard.current_user_id}
+                          busy={busy}
+                          onDelete={() =>
+                            setPendingDelete({
+                              type: "user",
+                              ids: [user.id],
+                              label: `${user.full_name || "Compte"} — ${user.email}`,
+                              email: user.email,
+                              detail: `${user.store_count} boutique(s) et ${user.announcement_count} annonce(s) seront supprimées avec le compte.`,
+                            })
+                          }
+                          onChange={(data, message, confirmation) =>
+                            void mutate(`user-${user.id}`, () => changeUser({ data: { id: user.id, ...data } }), message, confirmation)
+                          }
+                        />
+                      ))}
+                    {section === "stores" &&
+                      slice(lists.stores).map((store) => (
+                        <div key={store.id} className="flex items-start gap-2 pl-3 sm:pl-4">
+                          <input type="checkbox" aria-label={`Sélectionner ${store.name}`} className="mt-6 size-4 shrink-0" checked={selected.includes(store.id)} onChange={() => toggle(store.id)} />
+                          <div className="min-w-0 flex-1">
+                            <StoreRow
+                              store={store}
+                              busy={busy}
+                              onDelete={() =>
+                                setPendingDelete({
+                                  type: "store",
+                                  ids: [store.id],
+                                  label: store.name,
+                                  detail: `Propriétaire : ${store.owner_name || ""} ${store.owner_email}. ${store.product_count} produit(s) et leurs photos seront supprimés.`,
+                                })
+                              }
+                              onChange={(value) =>
+                                void mutate(`store-${store.id}`, () => changeStore({ data: { id: store.id, status: value } }), "Statut de la boutique enregistré.", value === "suspended" ? `Suspendre la boutique « ${store.name} » ?` : undefined)
+                              }
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    {section === "announcements" &&
+                      slice(lists.announcements).map((announcement) => (
+                        <div key={announcement.id} className="flex items-start gap-2 pl-3 sm:pl-4">
+                          <input type="checkbox" aria-label={`Sélectionner ${announcement.title}`} className="mt-6 size-4 shrink-0" checked={selected.includes(announcement.id)} onChange={() => toggle(announcement.id)} />
+                          <div className="min-w-0 flex-1">
+                            <AnnouncementRow
+                              announcement={announcement}
+                              busy={busy}
+                              onDelete={() => setPendingDelete({ type: "announcement", ids: [announcement.id], label: announcement.title, detail: "Ses photos, favoris et messages associés seront aussi supprimés." })}
+                              onChange={(value) =>
+                                void mutate(`announcement-${announcement.id}`, () => changeAnnouncement({ data: { id: announcement.id, status: value } }), "Statut de l’annonce enregistré.", ["rejected", "archived"].includes(value) ? `Confirmer le changement de « ${announcement.title} » en ${labels[value]} ?` : undefined)
+                              }
+                            />
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                )}
+                {pages > 1 && (
+                  <div className="flex items-center justify-between border-t border-border px-4 py-3 text-sm">
+                    <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Précédent</Button>
+                    <span className="text-muted-foreground">Page {page} / {pages}</span>
+                    <Button size="sm" variant="outline" disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>Suivant</Button>
+                  </div>
+                )}
+              </section>
+            </>
+          )}
 
-          <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div
-              className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
-              role="tablist"
-              aria-label="Rubriques d’administration"
-            >
-              {tabs.map(({ id, label, icon: Icon }) => (
-                <Button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === id}
-                  variant={tab === id ? "default" : "outline"}
-                  className="h-11 shrink-0 snap-start sm:h-10"
-                  onClick={() => {
-                    setTab(id);
-                    setSearch("");
-                  }}
-                >
-                  <Icon />
-                  {label}
-                  <span className="rounded-full bg-background/60 px-2 py-0.5 text-xs">
-                    {tabCounts[id]}
-                  </span>
-                </Button>
-              ))}
-            </div>
-            {tab === "activity" ? (
+          {section === "moderation" && (
+            <ModerationPanel
+              reports={moderation.reports}
+              busy={busy}
+              onResolve={(report, value) =>
+                void mutate(`report-${report.id}`, () => changeReport({ data: { id: report.id, status: value } }), "Signalement mis à jour.").then(loadModeration)
+              }
+              onModerate={(report) =>
+                void mutate(
+                  `report-${report.id}`,
+                  () =>
+                    report.entity_type === "store"
+                      ? changeStore({ data: { id: report.entity_id, status: "suspended" } })
+                      : changeAnnouncement({ data: { id: report.entity_id, status: "rejected" } }),
+                  report.entity_type === "store" ? "Boutique suspendue." : "Annonce refusée.",
+                  `Confirmer la sanction pour « ${report.target_label} » ?`,
+                ).then(loadModeration)
+              }
+            />
+          )}
+
+          {section === "activity" && (
+            <>
               <label className="flex w-full items-center gap-2 text-sm text-muted-foreground sm:w-auto">
                 <CalendarDays className="size-4 text-primary" />
                 <span>Période</span>
-                <select
-                  aria-label="Période d’analyse"
-                  className="form-input min-h-11 flex-1 sm:w-auto sm:flex-none"
-                  value={activityDays}
-                  disabled={activityLoading}
-                  onChange={(event) =>
-                    setActivityDays(Number(event.target.value) as AdminActivityDays)
-                  }
-                >
+                <select aria-label="Période d’analyse" className="form-input min-h-11 w-auto" value={activityDays} disabled={activityLoading} onChange={(e) => setActivityDays(Number(e.target.value) as AdminActivityDays)}>
                   <option value={7}>7 jours</option>
                   <option value={30}>30 jours</option>
                   <option value={90}>90 jours</option>
                 </select>
               </label>
-            ) : (
-              <label className="relative block w-full lg:max-w-sm">
-                <span className="sr-only">Rechercher dans {labels[tab] ?? tab}</span>
-                <Search className="pointer-events-none absolute left-3 top-3 size-4 text-muted-foreground" />
-                <input
-                  className="form-input min-h-11 pl-10 text-base sm:text-sm"
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Nom, e-mail ou ville…"
-                />
-              </label>
-            )}
-          </div>
-
-          {tab === "activity" ? (
-            <ActivityPanel activity={activity} loading={activityLoading} error={activityError} />
-          ) : (
-          <section
-            className="overflow-hidden rounded-md border border-border bg-card"
-            aria-live="polite"
-          >
-            <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5 sm:py-4">
-              <h2 className="text-xl">{tabs.find((item) => item.id === tab)?.label}</h2>
-              <span className="text-xs text-muted-foreground">
-                {resultCount} résultat{resultCount > 1 ? "s" : ""}
-              </span>
-            </div>
-            {resultCount === 0 ? (
-              <p className="empty-state">Aucun résultat pour cette recherche.</p>
-            ) : (
-              <div className="divide-y divide-border">
-                {tab === "users" &&
-                  filtered.users.map((user) => (
-                    <UserRow
-                      key={user.id}
-                      user={user}
-                      currentUserId={dashboard.current_user_id}
-                      busy={busy}
-                      onChange={(data, message, confirmation) =>
-                        void mutate(
-                          `user-${user.id}`,
-                          () => changeUser({ data: { id: user.id, ...data } }),
-                          message,
-                          confirmation,
-                        )
-                      }
-                    />
-                  ))}
-                {tab === "stores" &&
-                  filtered.stores.map((store) => (
-                    <StoreRow
-                      key={store.id}
-                      store={store}
-                      busy={busy}
-                      onChange={(value) =>
-                        void mutate(
-                          `store-${store.id}`,
-                          () => changeStore({ data: { id: store.id, status: value } }),
-                          "Statut de la boutique enregistré.",
-                          value === "suspended"
-                            ? `Suspendre la boutique « ${store.name} » ?`
-                            : undefined,
-                        )
-                      }
-                    />
-                  ))}
-                {tab === "announcements" &&
-                  filtered.announcements.map((announcement) => (
-                    <AnnouncementRow
-                      key={announcement.id}
-                      announcement={announcement}
-                      busy={busy}
-                      onChange={(value) =>
-                        void mutate(
-                          `announcement-${announcement.id}`,
-                          () =>
-                            changeAnnouncement({ data: { id: announcement.id, status: value } }),
-                          "Statut de l’annonce enregistré.",
-                          ["rejected", "archived"].includes(value)
-                            ? `Confirmer le changement de « ${announcement.title} » en ${labels[value]} ?`
-                            : undefined,
-                        )
-                      }
-                    />
-                  ))}
-              </div>
-            )}
-            <p className="border-t border-border bg-secondary/50 px-5 py-3 text-xs text-muted-foreground">
-              Les 200 éléments les plus récents sont affichés. Les changements prennent effet après
-              confirmation de l’API.
-            </p>
-          </section>
+              <ActivityPanel activity={activity} loading={activityLoading} error={activityError} />
+              <AuditPanel audit={moderation.audit} />
+            </>
           )}
-        </>
-      )}
-    </main>
+
+          {section === "security" && (
+            <>
+              <InfoCard icon={ShieldCheck} title="Contrôles en place">
+                Chaque action est revérifiée par l’API Cloudflare (rôle administrateur, mot de passe temporaire remplacé). Impossible de se supprimer, se suspendre ou retirer le dernier administrateur. La suppression d’un compte exige la saisie de son e-mail.
+              </InfoCard>
+              <AuditPanel audit={moderation.audit} />
+            </>
+          )}
+          {section === "categories" && <InfoCard icon={Tags} title="Catégories">La gestion des catégories (ajout, renommage) n’est pas encore disponible dans l’API. Les catégories actuelles restent celles du site.</InfoCard>}
+          {section === "messages" && <InfoCard icon={Mail} title="Messages">Les messages entre visiteurs et vendeurs sont privés : seul leur nombre est visible dans le Dashboard. Leur contenu reste réservé aux vendeurs.</InfoCard>}
+          {section === "favorites" && <InfoCard icon={Heart} title="Favoris">Les favoris sont personnels ; seul leur total apparaît dans le Dashboard. Ils sont supprimés automatiquement avec l’annonce concernée.</InfoCard>}
+          {section === "payments" && <InfoCard icon={CreditCard} title="Transactions et paiements">Aucun prestataire de paiement réel n’est encore connecté (Wave, Orange Money…). Aucune transaction n’est donc affichée.</InfoCard>}
+          {section === "settings" && <InfoCard icon={Settings} title="Paramètres">Les paramètres sensibles (secrets, base de données, domaines) restent gérés dans Cloudflare et ne sont jamais exposés ici.</InfoCard>}
+        </main>
+      </div>
+      <DeleteDialog request={pendingDelete} busy={busy === "delete"} onCancel={() => setPendingDelete(null)} onConfirm={(email) => void confirmDelete(email)} />
+    </div>
+  );
+}
+
+function InfoCard({ icon: Icon, title, children }: { icon: typeof Users; title: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-lg border border-border bg-card p-5 shadow-sm">
+      <h2 className="mb-2 flex items-center gap-2 text-xl"><Icon className="size-5 text-primary" />{title}</h2>
+      <p className="text-sm text-muted-foreground">{children}</p>
+    </section>
   );
 }
 
@@ -602,10 +794,12 @@ function UserRow({
   currentUserId,
   busy,
   onChange,
+  onDelete,
 }: {
   user: AdminUser;
   currentUserId: string;
   busy: string;
+  onDelete: () => void;
   onChange: (
     data: { role?: AdminRole; status?: "active" | "suspended" },
     message: string,
@@ -677,6 +871,11 @@ function UserRow({
         >
           {user.status === "active" ? "Suspendre" : "Réactiver"}
         </Button>
+        {!own && (
+          <Button variant="ghost" size="icon" className="size-11 text-destructive sm:size-9" aria-label={`Supprimer le compte ${user.email}`} disabled={disabled} onClick={onDelete}>
+            <Trash2 />
+          </Button>
+        )}
       </div>
     </article>
   );
@@ -686,9 +885,11 @@ function StoreRow({
   store,
   busy,
   onChange,
+  onDelete,
 }: {
   store: AdminStore;
   busy: string;
+  onDelete: () => void;
   onChange: (status: AdminStore["status"]) => void;
 }) {
   return (
@@ -730,7 +931,12 @@ function StoreRow({
           <option value="suspended">Suspendue</option>
         </select>
       </label>
-      <StatusBadge value={store.status} />
+      <div className="flex items-center gap-2">
+        <StatusBadge value={store.status} />
+        <Button variant="ghost" size="icon" className="size-11 text-destructive sm:size-9" aria-label={`Supprimer ${store.name}`} onClick={onDelete}>
+          <Trash2 />
+        </Button>
+      </div>
     </article>
   );
 }
@@ -739,9 +945,11 @@ function AnnouncementRow({
   announcement,
   busy,
   onChange,
+  onDelete,
 }: {
   announcement: AdminAnnouncement;
   busy: string;
+  onDelete: () => void;
   onChange: (status: AdminAnnouncement["status"]) => void;
 }) {
   const shownStatus = announcement.draft ? "draft" : announcement.status;
@@ -764,6 +972,7 @@ function AnnouncementRow({
         )}
         <div className="min-w-0">
           <h3 className="break-words font-sans text-base font-semibold">{announcement.title}</h3>
+          <p className="text-xs text-muted-foreground">Créée le {formatDate(announcement.created_at)}</p>
           <p className="text-sm text-muted-foreground">
             {announcement.price == null ? "Prix non indiqué" : formatMoney(announcement.price)}
             {announcement.city ? ` · ${announcement.city}` : ""}
@@ -799,7 +1008,12 @@ function AnnouncementRow({
           <option value="archived">Archivée</option>
         </select>
       </label>
-      <StatusBadge value={shownStatus} />
+      <div className="flex items-center gap-2">
+        <StatusBadge value={shownStatus} />
+        <Button variant="ghost" size="icon" className="size-11 text-destructive sm:size-9" aria-label={`Supprimer ${announcement.title}`} onClick={onDelete}>
+          <Trash2 />
+        </Button>
+      </div>
     </article>
   );
 }

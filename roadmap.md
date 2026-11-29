@@ -1,4 +1,7 @@
 # TOUT∞SUITE ANNONCES
+- [x] Refonte du tableau de bord administrateur : menu latéral, statistiques D1 et graphiques, filtres/tri/pagination, suppressions définitives (unitaire et multiple) côté Worker avec nettoyage R2, signalements, journal de sécurité ; migration 0010 ; 148 tests.
+- [ ] Vérifier le tableau de bord avec le compte administrateur réel : appliquer les migrations 0007 à 0010, déployer le Worker puis le site.
+- [ ] Ajouter le bouton « Signaler » visible sur les annonces publiques (route POST /reports prête) et la gestion des catégories (aucune route API d’écriture).
 - [x] Ajouter le changement sécurisé du mot de passe et le script manuel pour le seul compte admin@toutsuiteannonces.com : migration 0009, API, formulaire obligatoire, blocage admin et 136 tests réussis.
 - [ ] Initialiser et vérifier le mot de passe temporaire administrateur choisi par l’utilisateur : le script accepte désormais ADMIN_TEMPORARY_PASSWORD sans enregistrer ni réafficher le secret ; /auth/change-password renvoie encore 404 en ligne le 29 novembre 2026. Appliquer 0009, déployer le Worker, initialiser manuellement le compte puis redéployer le frontend.
 - [x] Ajouter le suivi analytique des validations, refus, archivages et suspensions : migration 0008, API protégée, périodes 7/30/90 jours, historique et 127 tests réussis.

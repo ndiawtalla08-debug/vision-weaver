@@ -2,15 +2,19 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { D1AccessError, d1Request, requireD1Session } from "./d1-session.server";
 import {
+  adminActivityDaysSchema,
+  adminActivitySchema,
   adminAnnouncementUpdateSchema,
   adminDashboardSchema,
   adminStoreUpdateSchema,
   adminUserUpdateSchema,
+  type AdminActivity,
   type AdminDashboard,
 } from "./admin-schema";
 
 type Failure = { error: string; status: number };
 type ReadResult = { dashboard: AdminDashboard | null; error: string | null; status: number };
+type ActivityReadResult = { activity: AdminActivity | null; error: string | null; status: number };
 type WriteResult = { error: string | null; status: number };
 
 async function requireD1Admin() {
@@ -48,6 +52,21 @@ export const readAdminDashboard = createServerFn({ method: "GET" }).handler(
     }
   },
 );
+
+export const readAdminActivity = createServerFn({ method: "GET" })
+  .inputValidator((input) => adminActivityDaysSchema.parse(input))
+  .handler(async ({ data }): Promise<ActivityReadResult> => {
+    try {
+      const { token } = await requireD1Admin();
+      const response = await d1Request(`/admin/activity?days=${data}`, token);
+      const activity = adminActivitySchema.parse(
+        z.object({ activity: z.unknown() }).parse(response).activity,
+      );
+      return { activity, error: null, status: 200 };
+    } catch (error) {
+      return { activity: null, ...failure(error) };
+    }
+  });
 
 export const updateAdminUser = createServerFn({ method: "POST" })
   .inputValidator((input) => adminUserUpdateSchema.parse(input))

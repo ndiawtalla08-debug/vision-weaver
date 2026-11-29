@@ -64,6 +64,37 @@ export const adminDashboardSchema = z.object({
   stores: z.array(adminStoreSchema),
   announcements: z.array(adminAnnouncementSchema),
 });
+export const adminActivityDaysSchema = z.union([z.literal(7), z.literal(30), z.literal(90)]);
+export const adminActivityActionSchema = z.enum([
+  "validation",
+  "rejection",
+  "archival",
+  "suspension",
+]);
+export const adminActivityEventSchema = z.object({
+  id: z.string(),
+  actor_id: z.string(),
+  entity_type: z.enum(["user", "store", "announcement"]),
+  entity_id: z.string(),
+  action: adminActivityActionSchema,
+  previous_status: z.string(),
+  new_status: z.string(),
+  created_at: z.string(),
+  actor_email: z.string().email().nullable().catch(null),
+  actor_name: nullable,
+  target_label: nullable,
+});
+export const adminActivitySchema = z.object({
+  period_days: adminActivityDaysSchema,
+  total: count,
+  totals: z.object({
+    validation: count,
+    rejection: count,
+    archival: count,
+    suspension: count,
+  }),
+  events: z.array(adminActivityEventSchema),
+});
 export const adminUserUpdateSchema = z
   .object({
     id: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
@@ -93,3 +124,5 @@ export type AdminUser = z.infer<typeof adminUserSchema>;
 export type AdminStore = z.infer<typeof adminStoreSchema>;
 export type AdminAnnouncement = z.infer<typeof adminAnnouncementSchema>;
 export type AdminRole = z.infer<typeof adminRoleSchema>;
+export type AdminActivity = z.infer<typeof adminActivitySchema>;
+export type AdminActivityDays = z.infer<typeof adminActivityDaysSchema>;

@@ -2,8 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
+  Activity,
   Archive,
   ArrowRight,
+  Ban,
+  CalendarDays,
+  CheckCircle2,
   Clock3,
   Mail,
   Megaphone,
@@ -13,17 +17,21 @@ import {
   Store,
   UserRound,
   Users,
+  XCircle,
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { productImageUrl } from "@/lib/api-client";
 import { formatMoney } from "@/lib/catalog";
 import {
+  readAdminActivity,
   readAdminDashboard,
   updateAdminAnnouncement,
   updateAdminStore,
   updateAdminUser,
 } from "@/lib/admin.functions";
 import type {
+  AdminActivity as AdminActivityData,
+  AdminActivityDays,
   AdminAnnouncement,
   AdminDashboard as AdminDashboardData,
   AdminRole,
@@ -31,12 +39,13 @@ import type {
   AdminUser,
 } from "@/lib/admin-schema";
 
-type Tab = "users" | "stores" | "announcements";
+type Tab = "users" | "stores" | "announcements" | "activity";
 type WriteResult = { error: string | null; status: number };
 const tabs: { id: Tab; label: string; icon: typeof Users }[] = [
   { id: "users", label: "Utilisateurs", icon: Users },
   { id: "stores", label: "Boutiques", icon: Store },
   { id: "announcements", label: "Annonces", icon: Megaphone },
+  { id: "activity", label: "Activité", icon: Activity },
 ];
 const labels: Record<string, string> = {
   active: "Actif",
@@ -55,14 +64,24 @@ const labels: Record<string, string> = {
   users: "Utilisateurs",
   stores: "Boutiques",
   announcements: "Annonces",
+  store: "Boutique",
+  announcement: "Annonce",
+  validation: "Validation",
+  rejection: "Refus",
+  archival: "Archivage",
+  suspension: "Suspension",
 };
 const badgeClass: Record<string, string> = {
   active: "bg-success/10 text-success",
   published: "bg-success/10 text-success",
+  validation: "bg-success/10 text-success",
   pending: "bg-primary/20 text-foreground",
   suspended: "bg-destructive/10 text-destructive",
   rejected: "bg-destructive/10 text-destructive",
+  rejection: "bg-destructive/10 text-destructive",
+  suspension: "bg-destructive/10 text-destructive",
   archived: "bg-muted text-muted-foreground",
+  archival: "bg-muted text-muted-foreground",
   draft: "bg-muted text-muted-foreground",
   admin: "bg-primary/20 text-foreground",
 };
@@ -84,10 +103,15 @@ function formatDate(value: string) {
 
 export function AdminDashboard() {
   const read = useServerFn(readAdminDashboard);
+  const readActivity = useServerFn(readAdminActivity);
   const changeUser = useServerFn(updateAdminUser);
   const changeStore = useServerFn(updateAdminStore);
   const changeAnnouncement = useServerFn(updateAdminAnnouncement);
   const [dashboard, setDashboard] = useState<AdminDashboardData | null>(null);
+  const [activity, setActivity] = useState<AdminActivityData | null>(null);
+  const [activityDays, setActivityDays] = useState<AdminActivityDays>(30);
+  const [activityLoading, setActivityLoading] = useState(true);
+  const [activityError, setActivityError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState(0);
@@ -111,9 +135,28 @@ export function AdminDashboard() {
       setLoading(false);
     }
   }, [read]);
+  const loadActivity = useCallback(
+    async (days: AdminActivityDays) => {
+      setActivityLoading(true);
+      try {
+        const result = await readActivity({ data: days });
+        setActivity(result.activity);
+        setActivityError(result.error);
+      } catch {
+        setActivity(null);
+        setActivityError("Impossible de charger l’activité administrateur.");
+      } finally {
+        setActivityLoading(false);
+      }
+    },
+    [readActivity],
+  );
   useEffect(() => {
     void load();
   }, [load]);
+  useEffect(() => {
+    void loadActivity(activityDays);
+  }, [activityDays, loadActivity]);
 
   async function mutate(
     key: string,
@@ -132,7 +175,7 @@ export function AdminDashboard() {
         return;
       }
       setNotice(message);
-      await load();
+      await Promise.all([load(), loadActivity(activityDays)]);
     } catch {
       setError("Modification non confirmée. Rechargez avant de réessayer.");
     } finally {
@@ -155,7 +198,19 @@ export function AdminDashboard() {
       ),
     };
   }, [dashboard, normalized]);
-  const resultCount = filtered[tab].length;
+  const tabCounts: Record<Tab, number> = {
+    users: dashboard?.users.length ?? 0,
+    stores: dashboard?.stores.length ?? 0,
+    announcements: dashboard?.announcements.length ?? 0,
+    activity: activity?.total ?? 0,
+  };
+  const resultCounts: Record<Tab, number> = {
+    users: filtered.users.length,
+    stores: filtered.stores.length,
+    announcements: filtered.announcements.length,
+    activity: activity?.events.length ?? 0,
+  };
+  const resultCount = resultCounts[tab];
 
   return (
     <main className="container-site page-main">
@@ -172,8 +227,12 @@ export function AdminDashboard() {
           </p>
         </div>
         {dashboard && (
-          <Button variant="outline" disabled={loading || Boolean(busy)} onClick={() => void load()}>
-            <RefreshCw className={loading ? "animate-spin" : ""} />
+          <Button
+            variant="outline"
+            disabled={loading || activityLoading || Boolean(busy)}
+            onClick={() => void Promise.all([load(), loadActivity(activityDays)])}
+          >
+            <RefreshCw className={loading || activityLoading ? "animate-spin" : ""} />
             Actualiser
           </Button>
         )}
@@ -276,23 +335,46 @@ export function AdminDashboard() {
                   <Icon />
                   {label}
                   <span className="rounded-full bg-background/60 px-2 py-0.5 text-xs">
-                    {dashboard[id].length}
+                    {tabCounts[id]}
                   </span>
                 </Button>
               ))}
             </div>
-            <label className="relative block w-full lg:max-w-sm">
-              <span className="sr-only">Rechercher dans {labels[tab] ?? tab}</span>
-              <Search className="pointer-events-none absolute left-3 top-3 size-4 text-muted-foreground" />
-              <input
-                className="form-input pl-10"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Nom, e-mail ou ville…"
-              />
-            </label>
+            {tab === "activity" ? (
+              <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                <CalendarDays className="size-4 text-primary" />
+                <span>Période</span>
+                <select
+                  aria-label="Période d’analyse"
+                  className="form-input w-auto"
+                  value={activityDays}
+                  disabled={activityLoading}
+                  onChange={(event) =>
+                    setActivityDays(Number(event.target.value) as AdminActivityDays)
+                  }
+                >
+                  <option value={7}>7 jours</option>
+                  <option value={30}>30 jours</option>
+                  <option value={90}>90 jours</option>
+                </select>
+              </label>
+            ) : (
+              <label className="relative block w-full lg:max-w-sm">
+                <span className="sr-only">Rechercher dans {labels[tab] ?? tab}</span>
+                <Search className="pointer-events-none absolute left-3 top-3 size-4 text-muted-foreground" />
+                <input
+                  className="form-input pl-10"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Nom, e-mail ou ville…"
+                />
+              </label>
+            )}
           </div>
 
+          {tab === "activity" ? (
+            <ActivityPanel activity={activity} loading={activityLoading} error={activityError} />
+          ) : (
           <section
             className="overflow-hidden rounded-md border border-border bg-card"
             aria-live="polite"
@@ -368,9 +450,147 @@ export function AdminDashboard() {
               confirmation de l’API.
             </p>
           </section>
+          )}
         </>
       )}
     </main>
+  );
+}
+
+function formatDateTime(value: string) {
+  const date = new Date(value.includes("T") ? value : value.replace(" ", "T") + "Z");
+  return Number.isNaN(date.getTime())
+    ? value
+    : new Intl.DateTimeFormat("fr-SN", { dateStyle: "medium", timeStyle: "short" }).format(date);
+}
+
+function ActivityPanel({
+  activity,
+  loading,
+  error,
+}: {
+  activity: AdminActivityData | null;
+  loading: boolean;
+  error: string | null;
+}) {
+  const cards = activity
+    ? [
+        {
+          action: "validation",
+          label: "Validations",
+          value: activity.totals.validation,
+          icon: CheckCircle2,
+          className: "text-success",
+        },
+        {
+          action: "rejection",
+          label: "Refus",
+          value: activity.totals.rejection,
+          icon: XCircle,
+          className: "text-destructive",
+        },
+        {
+          action: "archival",
+          label: "Archivages",
+          value: activity.totals.archival,
+          icon: Archive,
+          className: "text-muted-foreground",
+        },
+        {
+          action: "suspension",
+          label: "Suspensions",
+          value: activity.totals.suspension,
+          icon: Ban,
+          className: "text-destructive",
+        },
+      ]
+    : [];
+
+  return (
+    <div className="space-y-5" aria-live="polite">
+      {error && (
+        <p role="alert" className="notice">
+          {error}
+        </p>
+      )}
+      {loading && !activity ? (
+        <div className="empty-state rounded-md border border-border bg-card" role="status">
+          <Activity className="mx-auto mb-4 size-10 text-primary" />
+          Calcul de l’activité…
+        </div>
+      ) : !activity ? (
+        <div className="empty-state rounded-md border border-border bg-card">
+          <Activity className="mx-auto mb-4 size-10 text-primary" />
+          <h2 className="mb-2 text-2xl text-foreground">Activité indisponible</h2>
+          <p>Appliquez la migration 0008 et déployez l’API pour commencer les mesures.</p>
+        </div>
+      ) : (
+        <>
+          <section aria-label="Mesures de la période">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h2 className="text-xl">Actions sur {activity.period_days} jours</h2>
+              <span className="text-sm text-muted-foreground">
+                {activity.total} action{activity.total > 1 ? "s" : ""} au total
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {cards.map(({ action, label, value, icon: Icon, className }) => (
+                <div key={action} className="rounded-md border border-border bg-card p-4">
+                  <Icon className={`mb-3 size-5 ${className}`} />
+                  <strong className="block text-2xl">{value}</strong>
+                  <span className="text-xs text-muted-foreground">{label}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="overflow-hidden rounded-md border border-border bg-card">
+            <div className="flex items-center justify-between border-b border-border px-5 py-4">
+              <h2 className="text-xl">Historique récent</h2>
+              <span className="text-xs text-muted-foreground">
+                {activity.events.length} événement{activity.events.length > 1 ? "s" : ""}
+              </span>
+            </div>
+            {activity.events.length === 0 ? (
+              <p className="empty-state">Aucune action enregistrée sur cette période.</p>
+            ) : (
+              <div className="divide-y divide-border">
+                {activity.events.map((event) => (
+                  <article key={event.id} className="grid gap-3 p-5 lg:grid-cols-[minmax(0,1fr)_auto]">
+                    <div className="min-w-0">
+                      <div className="mb-2 flex flex-wrap items-center gap-2">
+                        <StatusBadge value={event.action} />
+                        <span className="text-xs text-muted-foreground">
+                          {labels[event.entity_type] ?? event.entity_type}
+                        </span>
+                      </div>
+                      <h3 className="break-words font-sans text-base font-semibold">
+                        {event.target_label || `${labels[event.entity_type]} ${event.entity_id}`}
+                      </h3>
+                      <p className="mt-1 break-all text-sm text-muted-foreground">
+                        Par {event.actor_name || event.actor_email || "Administrateur supprimé"}
+                      </p>
+                      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+                        <StatusBadge value={event.previous_status} />
+                        <ArrowRight className="size-3.5 text-muted-foreground" />
+                        <StatusBadge value={event.new_status} />
+                      </div>
+                    </div>
+                    <time className="text-xs text-muted-foreground lg:text-right">
+                      {formatDateTime(event.created_at)}
+                    </time>
+                  </article>
+                ))}
+              </div>
+            )}
+            <p className="border-t border-border bg-secondary/50 px-5 py-3 text-xs text-muted-foreground">
+              Les 100 événements récents sont affichés. Le suivi commence après activation :
+              aucune action passée n’est inventée.
+            </p>
+          </section>
+        </>
+      )}
+    </div>
   );
 }
 

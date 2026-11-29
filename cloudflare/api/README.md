@@ -99,15 +99,16 @@ npm run deploy
 
 Les migrations 0002 à 0006 ne contiennent que des `ALTER TABLE ... ADD COLUMN` et des `CREATE TABLE/INDEX` : aucune donnée n'est supprimée ni modifiée.
 
-## Administration sécurisée (migration 0007)
+## Administration sécurisée (migrations 0007 et 0008)
 
-Depuis `cloudflare/api`, appliquer d'abord `npm run migrate:remote`, vérifier les migrations avec `npx wrangler d1 migrations list toutsuite-annonces-db --remote`, puis lancer `npm run deploy`. La migration 0007 ajoute `user_roles`, copie les rôles existants et ajoute éventuellement le rôle admin du compte initial validé ; elle ne supprime aucune donnée. Le déploiement avant la migration rendrait les sessions incompatibles avec la nouvelle lecture des rôles.
+Depuis `cloudflare/api`, appliquer d'abord `npm run migrate:remote`, vérifier les migrations avec `npx wrangler d1 migrations list toutsuite-annonces-db --remote`, puis lancer `npm run deploy`. La migration 0007 ajoute `user_roles`, copie les rôles existants et ajoute éventuellement le rôle admin du compte initial validé. La migration 0008 ajoute seulement le journal `admin_activity_events` et ses index ; aucune donnée existante n'est supprimée ou modifiée. Le déploiement avant la migration 0007 rendrait les sessions incompatibles avec la nouvelle lecture des rôles.
 
 Le site expose `/admin` et un raccourci visible uniquement pour une session dont `/me` confirme le rôle administrateur. Toutes les routes `/admin/*` vérifient aussi la session et le rôle dans le Worker : masquer la page ne constitue pas la protection.
 - `GET /admin/overview` : compteurs réels.
+- `GET /admin/activity?days=7|30|90` : totaux de validations, refus, archivages et suspensions, avec les 100 événements récents de la période. Seules les transitions confirmées sont comptées ; les répétitions du même statut sont ignorées.
 - `GET /admin/users`, `/admin/stores`, `/admin/announcements` : 200 éléments maximum, recherche optionnelle par `q`.
 - `PATCH /admin/users/ID` : rôle `user`, `seller` ou `admin`, statut `active` ou `suspended` ; la suspension révoque les sessions. Auto-suspension, auto-rétrogradation et suppression du dernier administrateur actif refusées.
 - `PATCH /admin/stores/ID` : `pending`, `active` ou `suspended`.
 - `PATCH /admin/announcements/ID` : `pending`, `published`, `rejected` ou `archived` ; publier un brouillon retire son indicateur privé.
 
-Après déploiement, tester avec le compte administrateur et un compte ordinaire : le premier charge les trois listes, le second reçoit 403 sans données. Effectuer les essais de changement de statut uniquement sur des comptes, boutiques et annonces de test.
+Après déploiement, tester avec le compte administrateur et un compte ordinaire : le premier charge les trois listes et l’activité, le second reçoit 403 sans données. Effectuer les essais de changement de statut uniquement sur des comptes, boutiques et annonces de test. L’onglet Activité mesure les validations, refus, archivages et suspensions sur 7, 30 ou 90 jours ; l’historique commence après l’activation, sans reconstitution fictive des actions antérieures.

@@ -11,6 +11,7 @@ type D1Path =
   | '/me/announcement-messages'
   | '/me/announcements'
   | '/admin/overview'
+  | `/admin/activity?days=${7 | 30 | 90}`
   | '/admin/users'
   | '/admin/stores'
   | '/admin/announcements'
@@ -44,7 +45,7 @@ export async function d1Request(path: D1Path, token?: string, method = 'GET', bo
     const missingManagementRoute = response.status === 404 && (adminPath || path === '/my/products' || path.startsWith('/me/stores') || path.startsWith('/me/products') || path === '/me/announcements' || (method !== 'GET' && path.startsWith('/announcements')) || method === 'PATCH' && path.startsWith('/products/'))
     // Do not log auth response bodies: a provider could echo credentials.
     const message = missingManagementRoute
-      ? adminPath ? 'L’administration nécessite la migration 0007 et la mise à jour de votre API Cloudflare.' : path.includes('announcements') ? 'La gestion des annonces nécessite la mise à jour de votre API Cloudflare.' : 'La gestion des produits nécessite la mise à jour de votre API Cloudflare.'
+      ? adminPath ? 'L’administration nécessite les migrations 0007 et 0008 et la mise à jour de votre API Cloudflare.' : path.includes('announcements') ? 'La gestion des annonces nécessite la mise à jour de votre API Cloudflare.' : 'La gestion des produits nécessite la mise à jour de votre API Cloudflare.'
       : response.status === 404 ? 'Élément introuvable.'
       : response.status === 409 ? adminPath ? 'Cette modification est refusée pour protéger le dernier accès administrateur.' : 'Cette valeur existe déjà.'
       : response.status === 400 ? 'Les informations envoyées sont invalides.'

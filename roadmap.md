@@ -1,4 +1,6 @@
 # TOUT∞SUITE ANNONCES
+- [x] Ajouter le suivi analytique des validations, refus, archivages et suspensions : migration 0008, API protégée, périodes 7/30/90 jours, historique et 127 tests réussis.
+- [ ] Vérifier le suivi administrateur réel : /admin/activity renvoie encore 404 sur l’API en ligne le 29 novembre 2026 ; appliquer la migration additive 0008, déployer le Worker puis le frontend.
 - [x] Ajouter l’administration sécurisée des utilisateurs, boutiques et annonces : API D1 avec rôles séparés, fonctions serveur, page française et 117 tests réussis ; compte initial admin@toutsuiteannonces.com prévu si déjà inscrit.
 - [ ] Vérifier le parcours administrateur réel : migration 0007 puis déploiement Worker et frontend requis ; la route /admin/overview renvoie encore 404 en ligne le 29 novembre 2026.
 - [ ] Vérifier création, modification et suppression d’une annonce sur le site officiel avec un compte de test : frontend déployé confirmé le 29 novembre 2026, chargement connecté bloqué par /me/announcements absent dans l’API déployée ; migration 0006 et déploiement API à confirmer avant reprise.

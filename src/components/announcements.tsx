@@ -6,11 +6,11 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { useD1Catalog } from '@/lib/d1-catalog'
 import { useMarket } from '@/lib/market-context'
 import { formatMoney } from '@/lib/catalog'
+import { SafeImage, PhotoFallback } from './safe-image'
 
 export function AnnouncementPhoto({ src, title, className = '' }: { src: string; title: string; className?: string }) {
-  const [failed, setFailed] = useState(false)
   return <div className={`aspect-[4/3] overflow-hidden bg-secondary ${className}`}>
-    {src && !failed ? <img src={src} alt={title} loading="lazy" className="h-full w-full object-contain" onError={() => setFailed(true)}/> : <div role="img" aria-label={`${title} — aucune photo`} className="flex h-full flex-col items-center justify-center gap-2 bg-muted text-muted-foreground"><span className="flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground"><Megaphone className="size-7"/></span><span className="text-xs font-semibold tracking-widest">TOUT∞SUITE</span><span className="text-xs">Aucune photo</span></div>}
+    <SafeImage src={src} alt={title} loading="lazy" className="h-full w-full object-contain" fallback={<PhotoFallback label={title}/>}/>
   </div>
 }
 

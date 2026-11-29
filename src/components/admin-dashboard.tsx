@@ -1,3 +1,4 @@
+import { SafeImage, PhotoFallback } from "./safe-image";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -214,11 +215,11 @@ export function AdminDashboard() {
 
   return (
     <main className="container-site page-main">
-      <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+      <div className="mb-6 flex flex-col gap-4 sm:mb-7 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
         <div>
           <p className="eyebrow mb-2">Espace réservé</p>
-          <h1 className="flex items-center gap-3">
-            <ShieldCheck className="size-9 text-primary" />
+          <h1 className="flex items-center gap-3 text-3xl sm:text-4xl">
+            <ShieldCheck className="size-8 shrink-0 text-primary sm:size-9" />
             Administration
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
@@ -229,6 +230,7 @@ export function AdminDashboard() {
         {dashboard && (
           <Button
             variant="outline"
+            className="h-11 w-full sm:h-10 sm:w-auto"
             disabled={loading || activityLoading || Boolean(busy)}
             onClick={() => void Promise.all([load(), loadActivity(activityDays)])}
           >
@@ -316,7 +318,7 @@ export function AdminDashboard() {
 
           <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div
-              className="flex flex-wrap gap-2"
+              className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
               role="tablist"
               aria-label="Rubriques d’administration"
             >
@@ -327,6 +329,7 @@ export function AdminDashboard() {
                   role="tab"
                   aria-selected={tab === id}
                   variant={tab === id ? "default" : "outline"}
+                  className="h-11 shrink-0 snap-start sm:h-10"
                   onClick={() => {
                     setTab(id);
                     setSearch("");
@@ -341,12 +344,12 @@ export function AdminDashboard() {
               ))}
             </div>
             {tab === "activity" ? (
-              <label className="flex items-center gap-2 text-sm text-muted-foreground">
+              <label className="flex w-full items-center gap-2 text-sm text-muted-foreground sm:w-auto">
                 <CalendarDays className="size-4 text-primary" />
                 <span>Période</span>
                 <select
                   aria-label="Période d’analyse"
-                  className="form-input w-auto"
+                  className="form-input min-h-11 flex-1 sm:w-auto sm:flex-none"
                   value={activityDays}
                   disabled={activityLoading}
                   onChange={(event) =>
@@ -363,7 +366,7 @@ export function AdminDashboard() {
                 <span className="sr-only">Rechercher dans {labels[tab] ?? tab}</span>
                 <Search className="pointer-events-none absolute left-3 top-3 size-4 text-muted-foreground" />
                 <input
-                  className="form-input pl-10"
+                  className="form-input min-h-11 pl-10 text-base sm:text-sm"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder="Nom, e-mail ou ville…"
@@ -379,7 +382,7 @@ export function AdminDashboard() {
             className="overflow-hidden rounded-md border border-border bg-card"
             aria-live="polite"
           >
-            <div className="flex items-center justify-between border-b border-border px-5 py-4">
+            <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5 sm:py-4">
               <h2 className="text-xl">{tabs.find((item) => item.id === tab)?.label}</h2>
               <span className="text-xs text-muted-foreground">
                 {resultCount} résultat{resultCount > 1 ? "s" : ""}
@@ -545,7 +548,7 @@ function ActivityPanel({
           </section>
 
           <section className="overflow-hidden rounded-md border border-border bg-card">
-            <div className="flex items-center justify-between border-b border-border px-5 py-4">
+            <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5 sm:py-4">
               <h2 className="text-xl">Historique récent</h2>
               <span className="text-xs text-muted-foreground">
                 {activity.events.length} événement{activity.events.length > 1 ? "s" : ""}
@@ -556,7 +559,7 @@ function ActivityPanel({
             ) : (
               <div className="divide-y divide-border">
                 {activity.events.map((event) => (
-                  <article key={event.id} className="grid gap-3 p-5 lg:grid-cols-[minmax(0,1fr)_auto]">
+                  <article key={event.id} className="grid gap-3 p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_auto]">
                     <div className="min-w-0">
                       <div className="mb-2 flex flex-wrap items-center gap-2">
                         <StatusBadge value={event.action} />
@@ -612,7 +615,7 @@ function UserRow({
   const own = user.id === currentUserId;
   const disabled = busy === `user-${user.id}`;
   return (
-    <article className="grid gap-4 p-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(180px,.8fr)_auto] lg:items-center">
+    <article className="grid gap-4 p-4 sm:p-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(180px,.8fr)_auto] lg:items-center">
       <div className="flex min-w-0 items-start gap-3">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary">
           <UserRound className="size-5 text-primary" />
@@ -637,7 +640,7 @@ function UserRow({
         Rôle
         <select
           aria-label={`Rôle de ${user.email}`}
-          className="form-input mt-1"
+          className="form-input mt-1 min-h-11 text-base sm:text-sm"
           value={user.role}
           disabled={disabled || own}
           onChange={(event) =>
@@ -655,11 +658,12 @@ function UserRow({
           <option value="admin">Administrateur</option>
         </select>
       </label>
-      <div className="flex items-center gap-3 lg:justify-end">
+      <div className="flex items-center justify-between gap-3 lg:justify-end">
         <StatusBadge value={user.status} />
         <Button
           variant={user.status === "active" ? "destructive" : "outline"}
           size="sm"
+          className="h-11 min-w-28 sm:h-9"
           disabled={disabled || own}
           onClick={() =>
             onChange(
@@ -688,13 +692,13 @@ function StoreRow({
   onChange: (status: AdminStore["status"]) => void;
 }) {
   return (
-    <article className="grid gap-4 p-5 md:grid-cols-[minmax(0,1.4fr)_minmax(170px,.6fr)_auto] md:items-center">
-      <div>
+    <article className="grid gap-4 p-4 sm:p-5 md:grid-cols-[minmax(0,1.4fr)_minmax(170px,.6fr)_auto] md:items-center">
+      <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="font-sans text-lg font-semibold">{store.name}</h3>
+          <h3 className="min-w-0 break-words font-sans text-lg font-semibold">{store.name}</h3>
           <StatusBadge value={store.plan} />
         </div>
-        <p className="text-sm text-muted-foreground">
+        <p className="break-all text-sm text-muted-foreground">
           {store.owner_name || store.owner_email} · {store.owner_email}
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
@@ -716,7 +720,7 @@ function StoreRow({
         Statut
         <select
           aria-label={`Statut de ${store.name}`}
-          className="form-input mt-1"
+          className="form-input mt-1 min-h-11 text-base sm:text-sm"
           value={store.status}
           disabled={busy === `store-${store.id}`}
           onChange={(event) => onChange(event.target.value as AdminStore["status"])}
@@ -742,16 +746,19 @@ function AnnouncementRow({
 }) {
   const shownStatus = announcement.draft ? "draft" : announcement.status;
   return (
-    <article className="grid gap-4 p-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(170px,.6fr)_auto] lg:items-center">
+    <article className="grid gap-4 p-4 sm:p-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(170px,.6fr)_auto] lg:items-center">
       <div className="flex min-w-0 gap-4">
         {announcement.image ? (
-          <img
-            src={productImageUrl(announcement.image)}
-            alt=""
-            className="size-20 shrink-0 rounded-md border border-border object-cover"
-          />
+          <span className="size-16 shrink-0 overflow-hidden rounded-md border border-border sm:size-20">
+            <SafeImage
+              src={productImageUrl(announcement.image)}
+              alt={announcement.title}
+              className="size-full object-cover"
+              fallback={<PhotoFallback label={announcement.title} compact />}
+            />
+          </span>
         ) : (
-          <span className="flex size-20 shrink-0 items-center justify-center rounded-md bg-secondary">
+          <span className="flex size-16 shrink-0 items-center justify-center rounded-md bg-secondary sm:size-20">
             <Megaphone className="size-7 text-muted-foreground" />
           </span>
         )}
@@ -781,7 +788,7 @@ function AnnouncementRow({
         Modération
         <select
           aria-label={`Statut de ${announcement.title}`}
-          className="form-input mt-1"
+          className="form-input mt-1 min-h-11 text-base sm:text-sm"
           value={announcement.status}
           disabled={busy === `announcement-${announcement.id}`}
           onChange={(event) => onChange(event.target.value as AdminAnnouncement["status"])}

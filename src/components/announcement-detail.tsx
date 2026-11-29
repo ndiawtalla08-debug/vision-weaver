@@ -1,3 +1,4 @@
+import { SafeImage, PhotoFallback } from './safe-image'
 import { useEffect, useState } from 'react'
 import { recordAnnouncementView } from '@/lib/my-announcements.functions'
 import { Link } from '@tanstack/react-router'
@@ -41,7 +42,7 @@ export function AnnouncementDetail({ id }: { id: string }) {
         <div {...swipe}><AnnouncementPhoto key={photos[index] || a.id} src={photos[index] || ''} title={`${a.title} — photo ${index + 1}`} className="rounded-md"/></div>
         {photos.length > 1 && <>
           <div className="my-3 flex items-center justify-between"><Button variant="outline" size="icon" aria-label="Photo précédente" onClick={() => setIndex(i => (i - 1 + photos.length) % photos.length)}><ChevronLeft/></Button><span role="status" className="text-sm text-muted-foreground">{index + 1} / {photos.length}</span><Button variant="outline" size="icon" aria-label="Photo suivante" onClick={() => setIndex(i => (i + 1) % photos.length)}><ChevronRight/></Button></div>
-          <div className="flex gap-3 overflow-x-auto pb-2">{photos.map((photo, i) => <Button key={photo} variant="outline" className={`h-20 w-24 shrink-0 overflow-hidden p-0 ${index === i ? 'ring-2 ring-primary' : ''}`} aria-label={`Afficher la photo ${i + 1}`} aria-pressed={index === i} onClick={() => setIndex(i)}><img src={photo} alt={`Miniature ${i + 1}`} className="h-full w-full object-contain"/></Button>)}</div>
+          <div className="flex gap-3 overflow-x-auto pb-2">{photos.map((photo, i) => <Button key={photo} variant="outline" className={`h-20 w-24 shrink-0 overflow-hidden p-0 ${index === i ? 'ring-2 ring-primary' : ''}`} aria-label={`Afficher la photo ${i + 1}`} aria-pressed={index === i} onClick={() => setIndex(i)}><SafeImage src={photo} alt={`Miniature ${i + 1}`} className="h-full w-full object-contain" fallback={<PhotoFallback label={`Miniature ${i + 1}`} compact/>}/></Button>)}</div>
         </>}
       </section>
       <section className="min-w-0 border-t border-border pt-5 lg:border-t-0 lg:pt-0">

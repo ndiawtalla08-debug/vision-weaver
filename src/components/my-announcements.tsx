@@ -1,3 +1,4 @@
+import { SafeImage, PhotoFallback } from './safe-image'
 import { useEffect, useState } from 'react'
 import { useServerFn } from '@tanstack/react-start'
 import { useQueryClient } from '@tanstack/react-query'
@@ -253,7 +254,7 @@ export function MyAnnouncements() {
                 return (
                   <article key={a.id} className="overflow-hidden rounded-md border border-border bg-card">
                     <div className="relative aspect-[4/3] bg-muted">
-                      {photo ? <img src={photo} alt={a.title} className="size-full object-cover" loading="lazy" /> :
+                      {photo ? <SafeImage src={photo} alt={a.title} className="size-full object-cover" loading="lazy" fallback={<PhotoFallback label={a.title} compact/>} /> :
                         <div className="flex size-full items-center justify-center text-muted-foreground"><Megaphone className="size-10" /></div>}
                       <span className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-xs font-semibold ${badge[a.status]}`}>{statusLabels[a.status]}</span>
                       {(a.images?.length ?? 0) > 1 && <span className="absolute bottom-3 right-3 rounded bg-foreground/75 px-2 py-0.5 text-xs text-background">{a.images?.length} photos</span>}

@@ -26,9 +26,7 @@ Tant que ce test n'a pas réussi, la base n'est **pas** considérée comme conne
 Test local (optionnel) : `npm run migrate:local` puis `npm run dev` → http://localhost:8787/health
 
 ## Premier administrateur (après `POST /auth/register`)
-```powershell
-npx wrangler d1 execute toutsuite-annonces-db --remote --command "UPDATE users SET role='admin' WHERE email='VOTRE_EMAIL'"
-```
+La migration `0007_admin_user_roles.sql` sépare les rôles des comptes dans `user_roles`, reprend les rôles existants et attribue le rôle administrateur à `admin@toutsuiteannonces.com` si ce compte existe déjà. Elle ne crée aucun compte et ne change aucun mot de passe.
 
 Sécurité : mots de passe PBKDF2-SHA256 salés ; sessions par jeton aléatoire dont seule l'empreinte est stockée.
 
@@ -100,3 +98,16 @@ npm run deploy
 ```
 
 Les migrations 0002 à 0006 ne contiennent que des `ALTER TABLE ... ADD COLUMN` et des `CREATE TABLE/INDEX` : aucune donnée n'est supprimée ni modifiée.
+
+## Administration sécurisée (migration 0007)
+
+Depuis `cloudflare/api`, appliquer d'abord `npm run migrate:remote`, vérifier les migrations avec `npx wrangler d1 migrations list toutsuite-annonces-db --remote`, puis lancer `npm run deploy`. La migration 0007 ajoute `user_roles`, copie les rôles existants et ajoute éventuellement le rôle admin du compte initial validé ; elle ne supprime aucune donnée. Le déploiement avant la migration rendrait les sessions incompatibles avec la nouvelle lecture des rôles.
+
+Le site expose `/admin` et un raccourci visible uniquement pour une session dont `/me` confirme le rôle administrateur. Toutes les routes `/admin/*` vérifient aussi la session et le rôle dans le Worker : masquer la page ne constitue pas la protection.
+- `GET /admin/overview` : compteurs réels.
+- `GET /admin/users`, `/admin/stores`, `/admin/announcements` : 200 éléments maximum, recherche optionnelle par `q`.
+- `PATCH /admin/users/ID` : rôle `user`, `seller` ou `admin`, statut `active` ou `suspended` ; la suspension révoque les sessions. Auto-suspension, auto-rétrogradation et suppression du dernier administrateur actif refusées.
+- `PATCH /admin/stores/ID` : `pending`, `active` ou `suspended`.
+- `PATCH /admin/announcements/ID` : `pending`, `published`, `rejected` ou `archived` ; publier un brouillon retire son indicateur privé.
+
+Après déploiement, tester avec le compte administrateur et un compte ordinaire : le premier charge les trois listes, le second reçoit 403 sans données. Effectuer les essais de changement de statut uniquement sur des comptes, boutiques et annonces de test.

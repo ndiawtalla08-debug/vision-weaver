@@ -4,12 +4,14 @@ import { sendAnnouncementMessage, readAnnouncementMessages } from './announcemen
 import { publicContacts } from './announcement-contacts'
 import { googleAuthRoutes } from './google-auth'
 import { myAnnouncementRoutes, publicAnnouncementsSql, shapeAnnouncement } from './my-announcements'
+import { adminRoutes } from './admin'
 
 type Handler = (c: Ctx) => Promise<Response>
 export const routes: [string, string, Handler][] = [
   ...productRoutes,
   ...googleAuthRoutes,
   ...myAnnouncementRoutes,
+  ...adminRoutes,
 ]
 const r = (method: string, path: string, h: Handler) => routes.push([method, path, h])
 const SESSION_DAYS = 30
@@ -30,6 +32,7 @@ r('POST', '/auth/register', async c => {
   await c.env.DB.batch([
     c.env.DB.prepare('INSERT INTO users (id, email, password_hash, password_salt) VALUES (?,?,?,?)').bind(uid, email, hash, salt),
     c.env.DB.prepare('INSERT INTO user_profiles (user_id, full_name, phone, city) VALUES (?,?,?,?)').bind(uid, str(b['full_name'], 'nom', 120, false), str(b['phone'], 'téléphone', 30, false), str(b['city'], 'ville', 80, false)),
+    c.env.DB.prepare("INSERT INTO user_roles (id, user_id, role) VALUES (?, ?, 'user')").bind(`${uid}-user`, uid),
     c.env.DB.prepare('INSERT INTO sessions (id, user_id, expires_at) VALUES (?,?,?)').bind(await sha256(token), uid, expires),
   ])
   return json({ token, expires_at: expires, user: { id: uid, email, role: 'user' } }, 201)
@@ -38,8 +41,11 @@ r('POST', '/auth/register', async c => {
 r('POST', '/auth/login', async c => {
   const b = await body(c.req)
   const email = str(b.email, 'email', 200)!.toLowerCase(); const password = str(b.password, 'mot de passe', 200)!
-  const u = await c.env.DB.prepare('SELECT id, email, role, status, password_hash, password_salt FROM users WHERE email = ?').bind(email)
-    .first<{ id: string; email: string; role: string; status: string; password_hash: string; password_salt: string }>()
+  const u = await c.env.DB.prepare(`SELECT u.id, u.email, u.status, u.password_hash, u.password_salt,
+    COALESCE((SELECT ur.role FROM user_roles ur WHERE ur.user_id = u.id
+      ORDER BY CASE ur.role WHEN 'admin' THEN 0 WHEN 'seller' THEN 1 ELSE 2 END LIMIT 1), 'user') AS role
+    FROM users u WHERE u.email = ?`).bind(email)
+    .first<{ id: string; email: string; role: 'user' | 'seller' | 'admin'; status: string; password_hash: string; password_salt: string }>()
   const ok = u && safeEqual((await hashPassword(password, u.password_salt)).hash, u.password_hash)
   if (!u || !ok) throw new HttpError(401, 'Email ou mot de passe incorrect.')
   if (u.status !== 'active') throw new HttpError(403, 'Compte suspendu.')
@@ -68,19 +74,6 @@ r('PATCH', '/me', async c => {
     .bind(u.id, str(b.full_name, 'nom', 120, false), str(b.phone, 'téléphone', 30, false), str(b.city, 'ville', 80, false)).run()
   return json({ ok: true })
 })
-r('GET', '/admin/users', async c => {
-  requireAdmin(c)
-  const { results } = await c.env.DB.prepare('SELECT id, email, role, status, created_at FROM users ORDER BY created_at DESC LIMIT 200').all()
-  return json({ users: results })
-})
-r('PATCH', '/admin/users/:id', async c => {
-  requireAdmin(c); const b = await body(c.req)
-  const role = str(b.role, 'rôle', 10, false); const status = str(b.status, 'statut', 10, false)
-  await c.env.DB.prepare(`UPDATE users SET role = COALESCE(?, role), status = COALESCE(?, status), updated_at = datetime('now') WHERE id = ?`)
-    .bind(role, status, c.params['id']).run()
-  return json({ ok: true })
-})
-
 // ---------- Catégories ----------
 r('GET', '/categories', async c => {
   const { results } = await c.env.DB.prepare('SELECT id, parent_id, slug, name, position FROM categories ORDER BY position, name').all()
@@ -113,12 +106,6 @@ r('POST', '/stores', async c => {
   ])
   return json({ id: sid, status: 'pending' }, 201)
 })
-r('PATCH', '/admin/stores/:id', async c => {
-  requireAdmin(c); const b = await body(c.req)
-  await c.env.DB.prepare(`UPDATE stores SET status = ?, updated_at = datetime('now') WHERE id = ?`).bind(str(b.status, 'statut', 10)!, c.params['id']).run()
-  return json({ ok: true })
-})
-
 // ---------- Produits ----------
 r('PATCH', '/products/:id', async c => {
   requireUser(c)
@@ -379,13 +366,6 @@ r('PATCH', '/announcements/:id/contact', async c => {
     .bind('contact_phone' in b ? 1 : 0, contacts.contact_phone, 'contact_email' in b ? 1 : 0, contacts.contact_email, a.id, u.id).run()
   return json({ ok: true })
 })
-r('PATCH', '/admin/announcements/:id', async c => {
-  requireAdmin(c); const b = await body(c.req); const status = str(b.status, 'statut', 10)!
-  if (!['pending','published','rejected','archived'].includes(status)) throw new HttpError(400, 'Statut invalide.')
-  await c.env.DB.prepare(`UPDATE announcements SET status = ?, updated_at = datetime('now') WHERE id = ?`).bind(status, c.params['id']).run()
-  return json({ ok: true })
-})
-
 r('GET', '/my/announcements', async c => {
   const u = requireUser(c)
   const { results } = await c.env.DB.prepare(`SELECT a.id, a.title, a.description, a.price, a.city, a.category_id, a.status, a.created_at, a.updated_at, a.contact_phone, a.contact_email,

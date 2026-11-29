@@ -14,6 +14,7 @@ import {
   Sparkles,
   BadgeCheck,
   Megaphone,
+  ShieldCheck,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 
@@ -146,6 +147,7 @@ useEffect(() => {
         ) : favoriteState.user ? (
           <ProfileCard
             email={favoriteState.user.email}
+            isAdmin={favoriteState.user.role === 'admin'}
             profile={profile}
             onProfile={setProfile}
             favorites={favoriteState.items.length}
@@ -358,12 +360,14 @@ const initials = (name: string) =>
 
 function ProfileCard({
   email,
+  isAdmin,
   profile,
   favorites,
   logout,
   onProfile,
 }: {
   email: string
+  isAdmin: boolean
   profile: Profile
   favorites: number
   logout: ReactNode
@@ -404,6 +408,12 @@ function ProfileCard({
   ]
 
   const actions = [
+    ...(isAdmin ? [{
+      to: '/admin' as const,
+      icon: ShieldCheck,
+      title: 'Administration',
+      text: 'Gérez les utilisateurs, boutiques et annonces.',
+    }] : []),
     {
       to: '/mes-annonces' as const,
       icon: Megaphone,

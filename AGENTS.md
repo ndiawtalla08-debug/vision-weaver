@@ -26,3 +26,4 @@
 - Store public announcement contacts separately from account profiles with owner-checked writes; similar offers rank published catalog entries by category then location, excluding the current announcement.
 - Announcement contact forms persist to D1 with recipients derived from published announcements, atomic rate limits and session-scoped seller inbox reads; never report delivery before a successful insert or send unconfigured email notifications.
 - Personal announcements are managed in "Mes annonces" via owner-scoped Worker routes (my-announcements.ts); drafts are a private flag separate from moderation status, and any owner edit of a non-draft returns it to validation.
+- Administration is split between admin.ts Worker handlers, cookie-validating admin.functions.ts server functions and admin-dashboard.tsx; the Worker remains the authorization authority and global roles live outside the users table.

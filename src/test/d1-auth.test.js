@@ -16,7 +16,7 @@ describe('D1 registration', () => {
     const result = await response.json()
     expect(response.status).toBe(201)
     expect(result.token.length).toBeGreaterThan(20)
-    expect(statements.map(s => s.sql)).toEqual(expect.arrayContaining([expect.stringContaining('INSERT INTO users'),expect.stringContaining('INSERT INTO user_profiles'),expect.stringContaining('INSERT INTO sessions')]))
+    expect(statements.map(s => s.sql)).toEqual(expect.arrayContaining([expect.stringContaining('INSERT INTO users'),expect.stringContaining('INSERT INTO user_profiles'),expect.stringContaining('INSERT INTO user_roles'),expect.stringContaining('INSERT INTO sessions')]))
     const session = statements.find(s => s.sql.includes('INSERT INTO sessions'))
     expect(session.values[0]).not.toBe(result.token)
     const profile = statements.find(s => s.sql.includes('INSERT INTO user_profiles'))

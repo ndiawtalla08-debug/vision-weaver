@@ -1,4 +1,6 @@
 # TOUT∞SUITE ANNONCES
+- [x] Ajouter l’administration sécurisée des utilisateurs, boutiques et annonces : API D1 avec rôles séparés, fonctions serveur, page française et 117 tests réussis ; compte initial admin@toutsuiteannonces.com prévu si déjà inscrit.
+- [ ] Vérifier le parcours administrateur réel : migration 0007 puis déploiement Worker et frontend requis ; la route /admin/overview renvoie encore 404 en ligne le 29 novembre 2026.
 - [ ] Vérifier création, modification et suppression d’une annonce sur le site officiel avec un compte de test : frontend déployé confirmé le 29 novembre 2026, chargement connecté bloqué par /me/announcements absent dans l’API déployée ; migration 0006 et déploiement API à confirmer avant reprise.
 - [x] Préparer le formulaire sécurisé et la boîte de réception vendeur D1 ; 17 tests réussis et refus honnête de l’envoi vérifié sur l’API réelle.
 - [ ] Vérifier envoi et lecture propriétaire réels : déploiement Cloudflare et migration 0003 nécessaires ; aucun accès de déploiement disponible ici.
@@ -16,7 +18,7 @@
 - [x] Relier les favoris produits et annonces D1 à une session vérifiée côté serveur ; tests de contrôle d’accès réussis.
 - [x] Confirmer l’ajout, le rechargement et la suppression des favoris avec un compte D1 réel.
 - [ ] Comptes vendeurs : restreindre l’ajout de produits aux vendeurs connectés (insertion actuellement ouverte à tous).
-- [ ] Connexion des comptes, commandes et administration : Lovable Cloud activé, authentification à mettre en place.
+- [ ] Commandes réelles : prestataire et stockage des commandes à configurer ; comptes D1 et administration préparés séparément.
 - [ ] Paiements réels : nécessite les comptes et identifiants officiels des prestataires.
 - [x] Corriger l’inscription D1, la session et la récupération du profil ; tester sur l’API réelle.
 - [ ] Déployer la version Workers qui retourne directement le jeton à l’inscription : déploiement manuel requis ; le site fonctionne déjà via inscription puis connexion.

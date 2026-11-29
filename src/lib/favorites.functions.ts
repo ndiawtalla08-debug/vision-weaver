@@ -4,7 +4,7 @@ import { favoriteInput, favoritesSchema, type Favorite } from './favorites-schem
 import { requireD1Session, d1Request, storeD1Token, clearD1Token, userSchema, D1AccessError } from './d1-session.server'
 import { credentialsSchema, signupSchema, sessionSchema } from './d1-auth-schema'
 
-type Result = { user: { id: string; email: string } | null; favorites: Favorite[]; error: string | null; signedOut: boolean }
+type Result = { user: { id: string; email: string; role: 'user' | 'seller' | 'admin' } | null; favorites: Favorite[]; error: string | null; signedOut: boolean }
 function failure(error: unknown): Result {
   const signedOut = error instanceof D1AccessError && (error.status === 401 || error.status === 403)
   if (signedOut) clearD1Token()

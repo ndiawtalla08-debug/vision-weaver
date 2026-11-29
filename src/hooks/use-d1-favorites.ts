@@ -7,7 +7,7 @@ export function useD1Favorites() {
   const read = useServerFn(readFavorites)
   const change = useServerFn(changeFavorite)
   const [items, setItems] = useState<Favorite[]>([])
-  const [user, setUser] = useState<{id:string;email:string} | null>(null)
+  const [user, setUser] = useState<{id:string;email:string;role:'user'|'seller'|'admin'} | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)

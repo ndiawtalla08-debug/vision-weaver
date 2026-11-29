@@ -2,6 +2,10 @@ name = "toutsuite-api"
 main = "src/index.ts"
 compatibility_date = "2026-10-01"
 
+[triggers]
+# Retire les rôles admin temporaires expirés toutes les 10 minutes.
+crons = ["*/10 * * * *"]
+
 [vars]
 # Sites autorisés à communiquer avec l'API
 ALLOWED_ORIGINS = "https://toutsuiteannonces.com,https://vision-display-store.lovable.app"

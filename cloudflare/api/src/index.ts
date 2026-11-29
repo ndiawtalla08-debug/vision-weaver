@@ -11,7 +11,7 @@ function cors(req: Request, env: Env): Record<string, string> {
 async function currentUser(req: Request, env: Env): Promise<User | null> {
   const token = req.headers.get('authorization')?.replace(/^Bearer /, '')
   if (!token) return null
-  return env.DB.prepare(`SELECT u.id, u.email, u.must_change_password, COALESCE((SELECT ur.role FROM user_roles ur WHERE ur.user_id = u.id
+  return env.DB.prepare(`SELECT u.id, u.email, u.must_change_password, COALESCE((SELECT ur.role FROM user_roles ur WHERE ur.user_id = u.id AND (ur.expires_at IS NULL OR ur.expires_at > datetime('now'))
     ORDER BY CASE ur.role WHEN 'admin' THEN 0 WHEN 'seller' THEN 1 ELSE 2 END LIMIT 1), 'user') AS role
     FROM sessions s JOIN users u ON u.id = s.user_id
     WHERE s.id = ? AND s.expires_at > ? AND u.status = 'active'`).bind(await sha256(token), new Date().toISOString()).first<User>()
@@ -56,5 +56,9 @@ export default {
     }
     for (const [k, v] of Object.entries(headers)) res.headers.set(k, v)
     return res
+  },
+  // Retrait automatique des rôles admin temporaires expirés (déclenché par le cron Wrangler).
+  async scheduled(_event: ScheduledEvent, env: Env): Promise<void> {
+    await env.DB.prepare("DELETE FROM user_roles WHERE expires_at IS NOT NULL AND expires_at <= datetime('now')").run()
   },
 }

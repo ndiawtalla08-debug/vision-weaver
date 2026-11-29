@@ -140,3 +140,15 @@ Migration additive `0010_admin_console.sql` : tables `admin_audit_log` et `repor
 - `GET /admin/audit` — 100 dernières opérations sensibles.
 
 Les suppressions nettoient D1 (cascade) puis les photos R2 qui ne sont plus référencées. Appliquer la migration **avant** de déployer : les changements de rôle écrivent dans `admin_audit_log`.
+
+## Accès admin temporaire (sans partage de mot de passe)
+
+La personne se connecte avec **son propre compte**. Après la migration 0011 et le déploiement :
+
+```powershell
+cd cloudflare/api
+npm run admin:temporary-role -- grant email@exemple.com 2   # 1 à 24 heures (2 par défaut)
+npm run admin:temporary-role -- revoke email@exemple.com    # retrait immédiat
+```
+
+Le rôle cesse d'agir dès son expiration (contrôle à chaque requête) et la ligne est supprimée par le cron toutes les 10 minutes. Un admin permanent n'est jamais modifié ; aucun compte n'est créé.

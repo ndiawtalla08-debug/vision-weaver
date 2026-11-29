@@ -44,7 +44,7 @@ r('POST', '/auth/login', async c => {
   const b = await body(c.req)
   const email = str(b.email, 'email', 200)!.toLowerCase(); const password = str(b.password, 'mot de passe', 200)!
   const u = await c.env.DB.prepare(`SELECT u.id, u.email, u.status, u.password_hash, u.password_salt, u.must_change_password,
-    COALESCE((SELECT ur.role FROM user_roles ur WHERE ur.user_id = u.id
+    COALESCE((SELECT ur.role FROM user_roles ur WHERE ur.user_id = u.id AND (ur.expires_at IS NULL OR ur.expires_at > datetime('now'))
       ORDER BY CASE ur.role WHEN 'admin' THEN 0 WHEN 'seller' THEN 1 ELSE 2 END LIMIT 1), 'user') AS role
     FROM users u WHERE u.email = ?`).bind(email)
     .first<{ id: string; email: string; role: 'user' | 'seller' | 'admin'; status: string; password_hash: string; password_salt: string; must_change_password: number }>()

@@ -10,7 +10,7 @@ type Statement = ReturnType<Ctx["env"]["DB"]["prepare"]>;
 export const adminRoutes: [string, string, Handler][] = [];
 const r = (method: string, path: string, handler: Handler) =>
   adminRoutes.push([method, path, handler]);
-const roleSelection = `COALESCE((SELECT ur.role FROM user_roles ur WHERE ur.user_id = u.id
+const roleSelection = `COALESCE((SELECT ur.role FROM user_roles ur WHERE ur.user_id = u.id AND (ur.expires_at IS NULL OR ur.expires_at > datetime('now'))
   ORDER BY CASE ur.role WHEN 'admin' THEN 0 WHEN 'seller' THEN 1 ELSE 2 END LIMIT 1), 'user')`;
 
 function targetId(c: Ctx): string {
@@ -187,7 +187,7 @@ r("PATCH", "/admin/users/:id", async (c) => {
   if (removesAdmin) {
     const row = await c.env.DB.prepare(
       `SELECT COUNT(*) AS count FROM user_roles ur JOIN users u ON u.id = ur.user_id
-       WHERE ur.role = 'admin' AND u.status = 'active'`,
+       WHERE ur.role = 'admin' AND u.status = 'active' AND (ur.expires_at IS NULL OR ur.expires_at > datetime('now'))`,
     ).first<{ count: number }>();
     if ((row?.count ?? 0) <= 1)
       throw new HttpError(409, "Le dernier administrateur actif ne peut pas être retiré.");

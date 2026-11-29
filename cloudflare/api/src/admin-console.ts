@@ -136,7 +136,7 @@ r("DELETE", "/admin/users/:id", async (c) => {
   const b = await body(c.req);
   if (userId === admin.id) throw new HttpError(400, "Vous ne pouvez pas supprimer votre propre compte.");
   const target = await c.env.DB.prepare(
-    `SELECT u.id, u.email, EXISTS(SELECT 1 FROM user_roles ur WHERE ur.user_id = u.id AND ur.role = 'admin') AS is_admin
+    `SELECT u.id, u.email, EXISTS(SELECT 1 FROM user_roles ur WHERE ur.user_id = u.id AND (ur.expires_at IS NULL OR ur.expires_at > datetime('now')) AND ur.role = 'admin') AS is_admin
      FROM users u WHERE u.id = ?`,
   ).bind(userId).first<{ id: string; email: string; is_admin: number }>();
   if (!target) throw new HttpError(404, "Utilisateur introuvable.");
@@ -145,7 +145,7 @@ r("DELETE", "/admin/users/:id", async (c) => {
     throw new HttpError(400, "Saisissez l’adresse e-mail exacte du compte pour confirmer.");
   if (target.is_admin) {
     const row = await c.env.DB.prepare(
-      `SELECT COUNT(*) AS count FROM user_roles ur JOIN users u ON u.id = ur.user_id WHERE ur.role = 'admin' AND u.status = 'active'`,
+      `SELECT COUNT(*) AS count FROM user_roles ur JOIN users u ON u.id = ur.user_id WHERE ur.role = 'admin' AND u.status = 'active' AND (ur.expires_at IS NULL OR ur.expires_at > datetime('now'))`,
     ).first<{ count: number }>();
     if ((row?.count ?? 0) <= 1) throw new HttpError(409, "Le dernier administrateur actif ne peut pas être supprimé.");
   }

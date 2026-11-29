@@ -181,7 +181,7 @@ async function googleCallback(c: Ctx): Promise<Response> {
   const email = google.email!.toLowerCase()
 
   let user = await c.env.DB.prepare(`
-    SELECT u.id, u.email, u.status, COALESCE((SELECT ur.role FROM user_roles ur WHERE ur.user_id = u.id
+    SELECT u.id, u.email, u.status, COALESCE((SELECT ur.role FROM user_roles ur WHERE ur.user_id = u.id AND (ur.expires_at IS NULL OR ur.expires_at > datetime('now'))
       ORDER BY CASE ur.role WHEN 'admin' THEN 0 WHEN 'seller' THEN 1 ELSE 2 END LIMIT 1), 'user') AS role
     FROM users u WHERE u.id IN (
       SELECT user_id FROM user_oauth_accounts
@@ -193,7 +193,7 @@ async function googleCallback(c: Ctx): Promise<Response> {
 
   if (!user) {
     user = await c.env.DB.prepare(`
-      SELECT u.id, u.email, u.status, COALESCE((SELECT ur.role FROM user_roles ur WHERE ur.user_id = u.id
+      SELECT u.id, u.email, u.status, COALESCE((SELECT ur.role FROM user_roles ur WHERE ur.user_id = u.id AND (ur.expires_at IS NULL OR ur.expires_at > datetime('now'))
         ORDER BY CASE ur.role WHEN 'admin' THEN 0 WHEN 'seller' THEN 1 ELSE 2 END LIMIT 1), 'user') AS role
       FROM users u WHERE u.email = ?
     `).bind(email).first<{
@@ -277,7 +277,7 @@ async function exchangeGoogleCode(c: Ctx): Promise<Response> {
 
   const user = await c.env.DB.prepare(`
     SELECT u.id, u.email, u.status, u.must_change_password,
-      COALESCE((SELECT ur.role FROM user_roles ur WHERE ur.user_id = u.id
+      COALESCE((SELECT ur.role FROM user_roles ur WHERE ur.user_id = u.id AND (ur.expires_at IS NULL OR ur.expires_at > datetime('now'))
       ORDER BY CASE ur.role WHEN 'admin' THEN 0 WHEN 'seller' THEN 1 ELSE 2 END LIMIT 1), 'user') AS role
     FROM users u
     WHERE u.id = ?

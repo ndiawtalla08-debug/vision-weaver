@@ -32,7 +32,7 @@ export function HomeAnnouncements({ limit = 8 }: { limit?: number }) {
       <AnnouncementPhoto src={a.image || (a.images ?? [])[0] || ''} title={a.title}/>
       <div className="flex flex-1 flex-col gap-2 p-4">
         {a.category_id && <p className="text-xs text-muted-foreground">{categories.find(c => c.id === a.category_id)?.name}</p>}
-        <h3 className="break-words text-xl leading-tight">{a.title}</h3>
+        <h3 className="line-clamp-2 break-words text-base leading-snug sm:text-xl sm:leading-tight">{a.title}</h3>
         {a.city && <p className="flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="size-4 shrink-0"/>{a.city}</p>}
         <p className="price mt-auto">{a.price == null ? 'Prix sur demande' : formatMoney(a.price)}</p>
       </div>

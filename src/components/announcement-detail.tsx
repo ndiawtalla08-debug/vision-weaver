@@ -9,6 +9,7 @@ import { useMarket } from '@/lib/market-context'
 import { announcementContact, announcementDate, similarAnnouncements } from '@/lib/announcement-details'
 import { formatMoney } from '@/lib/catalog'
 import { AnnouncementContactForm } from './announcement-contact-form'
+import { useSwipe } from '@/lib/use-swipe'
 
 export function AnnouncementDetail({ id }: { id: string }) {
   const { announcements, categories } = useD1Catalog()
@@ -17,8 +18,9 @@ export function AnnouncementDetail({ id }: { id: string }) {
   const a = announcements.find(item => item.id === id)
   // Une vue par affichage de la page (compteur visible dans « Mes annonces »).
   useEffect(() => { if (a) void recordAnnouncementView({ data: { id } }).catch(() => undefined) }, [id, !!a])
+  const photos = a ? [...new Set([a.image, ...a.images].filter(Boolean))] : []
+  const swipe = useSwipe(() => setIndex(i => photos.length ? (i - 1 + photos.length) % photos.length : 0), () => setIndex(i => photos.length ? (i + 1) % photos.length : 0))
   if (!a) return null
-  const photos = [...new Set([a.image, ...a.images].filter(Boolean))]
   const contact = announcementContact(a)
   const favorite = favoriteState.items.some(f => f.announcement_id === a.id)
   const similar = similarAnnouncements(a, announcements)
@@ -36,7 +38,7 @@ export function AnnouncementDetail({ id }: { id: string }) {
     {a.city && <p className="mb-7 flex items-center gap-2 text-sm text-muted-foreground"><MapPin className="size-4"/>{a.city}</p>}
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
       <section aria-label="Galerie photo" className="min-w-0">
-        <AnnouncementPhoto key={photos[index] || a.id} src={photos[index] || ''} title={`${a.title} — photo ${index + 1}`} className="rounded-md"/>
+        <div {...swipe}><AnnouncementPhoto key={photos[index] || a.id} src={photos[index] || ''} title={`${a.title} — photo ${index + 1}`} className="rounded-md"/></div>
         {photos.length > 1 && <>
           <div className="my-3 flex items-center justify-between"><Button variant="outline" size="icon" aria-label="Photo précédente" onClick={() => setIndex(i => (i - 1 + photos.length) % photos.length)}><ChevronLeft/></Button><span role="status" className="text-sm text-muted-foreground">{index + 1} / {photos.length}</span><Button variant="outline" size="icon" aria-label="Photo suivante" onClick={() => setIndex(i => (i + 1) % photos.length)}><ChevronRight/></Button></div>
           <div className="flex gap-3 overflow-x-auto pb-2">{photos.map((photo, i) => <Button key={photo} variant="outline" className={`h-20 w-24 shrink-0 overflow-hidden p-0 ${index === i ? 'ring-2 ring-primary' : ''}`} aria-label={`Afficher la photo ${i + 1}`} aria-pressed={index === i} onClick={() => setIndex(i)}><img src={photo} alt={`Miniature ${i + 1}`} className="h-full w-full object-contain"/></Button>)}</div>

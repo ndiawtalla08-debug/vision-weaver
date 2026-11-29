@@ -75,8 +75,7 @@ export function InstallAppButton() {
   return (
     <>
       <div
-        className="fixed bottom-4 right-4 z-50 flex items-center gap-1 rounded-full border border-primary/40 bg-card p-1 shadow-lg"
-        style={{ marginBottom: "env(safe-area-inset-bottom)" }}
+        className="install-app-floating fixed bottom-4 right-4 z-50 flex items-center gap-1 rounded-full border border-primary/40 bg-card p-1 shadow-lg"
       >
         <Button onClick={install} className="rounded-full" size="sm">
           <Download />

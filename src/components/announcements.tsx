@@ -31,7 +31,7 @@ export function AnnouncementsPage() {
       <select className="form-input" aria-label="Catégorie des annonces" value={category} onChange={e => setCategory(e.target.value)}><option value="">Toutes les catégories</option>{categories.map(c => <option value={c.id} key={c.id}>{c.name}</option>)}</select>
     </div>
     {error ? <div role="alert" className="notice mb-6">{error}</div> : <p role="status" className="mb-5 text-sm text-muted-foreground">{filtered.length} annonce{filtered.length !== 1 ? 's' : ''}</p>}
-    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">{filtered.map(a => {
+    <div className="grid grid-cols-1 gap-3 min-[340px]:grid-cols-2 sm:gap-5 lg:grid-cols-4">{filtered.map(a => {
       const favorite = favoriteState.items.some(f => f.announcement_id === a.id)
       return <article className="product-card flex min-w-0 flex-col" key={a.id}>
         <AnnouncementPhoto key={a.image || a.images[0]} src={a.image || a.images[0] || ''} title={a.title}/>

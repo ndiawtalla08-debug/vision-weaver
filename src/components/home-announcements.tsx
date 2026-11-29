@@ -28,7 +28,7 @@ export function HomeAnnouncements({ limit = 8 }: { limit?: number }) {
   return <section className="container-site shops-section" aria-labelledby="home-annonces">
     <div className="section-heading"><div><div className="eyebrow">PUBLIÉES PAR NOS VENDEURS</div><h2 id="home-annonces">Dernières annonces</h2></div><Button variant="link" size="sm" asChild><Link to="/annonces">Toutes les annonces <ArrowRight/></Link></Button></div>
     {!latest.length && <p className="text-muted-foreground">Aucune annonce publiée pour le moment.</p>}
-    <div ref={grid} className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">{latest.map((a, i) => <Link key={a.id} data-announcement-id={a.id} data-position={i + 1} onClick={() => window.__lovableEvents?.track?.('project.home_announcement_clicked', { announcement_id: a.id, position: i + 1 })} to="/annonce/$id" params={{ id: a.id }} className="product-card flex min-w-0 flex-col">
+    <div ref={grid} className="grid grid-cols-1 gap-3 min-[340px]:grid-cols-2 sm:gap-5 lg:grid-cols-4">{latest.map((a, i) => <Link key={a.id} data-announcement-id={a.id} data-position={i + 1} onClick={() => window.__lovableEvents?.track?.('project.home_announcement_clicked', { announcement_id: a.id, position: i + 1 })} to="/annonce/$id" params={{ id: a.id }} className="product-card flex min-w-0 flex-col">
       <AnnouncementPhoto src={a.image || (a.images ?? [])[0] || ''} title={a.title}/>
       <div className="flex flex-1 flex-col gap-2 p-4">
         {a.category_id && <p className="text-xs text-muted-foreground">{categories.find(c => c.id === a.category_id)?.name}</p>}

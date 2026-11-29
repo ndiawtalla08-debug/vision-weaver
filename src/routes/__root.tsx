@@ -16,6 +16,7 @@ import { MarketplaceProvider } from "@/components/marketplace";
 import { d1CatalogOptions } from "@/lib/d1-catalog";
 import { initOneSignal } from "@/lib/onesignal";
 import { InstallAppButton } from "@/components/install-app-button";
+import { MobileBottomNav } from "@/components/mobile-bottom-nav";
 
 function NotFoundComponent() {
   return (
@@ -154,6 +155,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <MarketplaceProvider>
         <Outlet />
+        <MobileBottomNav />
         <InstallAppButton />
       </MarketplaceProvider>
     </QueryClientProvider>

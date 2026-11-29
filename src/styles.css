@@ -235,3 +235,16 @@
 .info-grid { grid-template-columns: 1fr 1.2fr 1fr; gap: 10px; }.info-panel { padding: 13px; }.info-panel h2 { font-size: 16px; }.forecast-table { width: 100%; border-collapse: collapse; font-size: 8px; }.forecast-table th,.forecast-table td { padding: 7px 3px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }.forecast-table th:first-child { text-align: left; font-weight: 500; }.forecast-table thead { background: var(--secondary); }.forecast-table tbody tr:last-child { background: var(--primary); font-weight: 700; }.financial-panel { min-width: 0; }
 @media (min-width: 1101px) { .business-grid { grid-template-columns: .85fr 1.15fr; } }
 @media (max-width: 640px) { .info-grid { grid-template-columns: 1fr; }.forecast-table { font-size: 10px; } }
+
+/* Barre de navigation mobile (Android / iPhone) */
+.mobile-bottom-nav { display: none; }
+@media (max-width: 768px) {
+  body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  .mobile-bottom-nav { position: fixed; inset: auto 0 0 0; z-index: 40; display: grid; grid-template-columns: repeat(5,1fr); align-items: end; background: var(--ink); color: var(--inverse); border-top: 1px solid color-mix(in oklab, var(--primary) 35%, transparent); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
+  .mobile-bottom-link { display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; font-weight: 600; color: color-mix(in oklab, var(--inverse) 70%, transparent); -webkit-tap-highlight-color: transparent; }
+  .mobile-bottom-link svg { width: 22px; height: 22px; }
+  .mobile-bottom-link.is-active { color: var(--primary); }
+  .mobile-bottom-link.is-primary .mobile-bottom-icon { display: grid; place-items: center; width: 48px; height: 48px; margin-top: -22px; border-radius: 999px; background: var(--primary); color: var(--foreground); box-shadow: 0 6px 16px color-mix(in oklab, var(--primary) 45%, transparent); border: 3px solid var(--ink); }
+  .mobile-bottom-link.is-primary { color: var(--primary); }
+  .install-app-floating { bottom: calc(76px + env(safe-area-inset-bottom)) !important; }
+}

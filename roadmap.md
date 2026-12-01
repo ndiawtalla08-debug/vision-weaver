@@ -1,4 +1,6 @@
 # TOUT∞SUITE ANNONCES
+- [x] Corriger « Messages reçus » : états chargement / connecté / non connecté / erreur distincts, non-lus, conversation dépliable, mobile ; vérifié avec un compte de test réel (GET /me/announcement-messages 200) sur 360, 390 et 1280 px ; 156 tests. Aucun changement Worker ; redéployer le frontend officiel.
+- [ ] Supprimer les comptes de test msgcheck-1796129260@example.com (créé le 1er déc. 2026 pour vérifier la boîte de réception).
 - [x] Refonte du tableau de bord administrateur : menu latéral, statistiques D1 et graphiques, filtres/tri/pagination, suppressions définitives (unitaire et multiple) côté Worker avec nettoyage R2, signalements, journal de sécurité ; migration 0010 ; 148 tests.
 - [x] Vérifier le tableau de bord avec le compte administrateur réel : procédure de rôle admin temporaire testée par l'utilisateur le 29 nov. 2026 (« ça marche ») ; routes /admin/overview, /admin/activity et /admin/reports en ligne en 401 sans session.
 - [x] Redéployer le frontend sur toutsuiteannonces.com : le module admin servi contient désormais les libellés du nouveau tableau de bord (journal de sécurité, signalements, suppression définitive).

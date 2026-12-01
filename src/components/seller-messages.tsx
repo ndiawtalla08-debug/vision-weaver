@@ -3,10 +3,12 @@ import { useServerFn } from '@tanstack/react-start'
 import { Link } from '@tanstack/react-router'
 import { Mail, RefreshCw } from 'lucide-react'
 import { Button } from './ui/button'
-import { readMessages } from '@/lib/announcement-messages.functions'
+import type { z } from 'zod'
+import { readMessages, type InboxStatus } from '@/lib/announcement-messages.functions'
+import type { receivedMessage } from '@/lib/announcement-messages-schema'
 
-type Result = Awaited<ReturnType<typeof readMessages>>
-type Msg = Result['messages'][number]
+type Msg = z.infer<typeof receivedMessage>
+type Result = {status:InboxStatus;messages:Msg[];error:string|null}
 const READ_KEY = 'toutsuite-read-messages'
 
 function formatDate(v: string) {

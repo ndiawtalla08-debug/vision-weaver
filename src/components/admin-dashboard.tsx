@@ -46,7 +46,7 @@ import {
   updateAdminReport,
 } from "@/lib/admin.functions";
 import { logoutD1 } from "@/lib/favorites.functions";
-import { AuditPanel, DeleteDialog, ModerationPanel, StatsPanel, type DeleteRequest } from "./admin-console";
+import { AuditPanel, DeleteDialog, ForecastPanel, ModerationPanel, StatsPanel, type DeleteRequest } from "./admin-console";
 import type {
   AdminActivity as AdminActivityData,
   AdminActivityDays,
@@ -634,6 +634,7 @@ export function AdminDashboard() {
           {section === "categories" && <InfoCard icon={Tags} title="Catégories">La gestion des catégories (ajout, renommage) n’est pas encore disponible dans l’API. Les catégories actuelles restent celles du site.</InfoCard>}
           {section === "messages" && <InfoCard icon={Mail} title="Messages">Les messages entre visiteurs et vendeurs sont privés : seul leur nombre est visible dans le Dashboard. Leur contenu reste réservé aux vendeurs.</InfoCard>}
           {section === "favorites" && <InfoCard icon={Heart} title="Favoris">Les favoris sont personnels ; seul leur total apparaît dans le Dashboard. Ils sont supprimés automatiquement avec l’annonce concernée.</InfoCard>}
+          {section === "payments" && <div className="mb-4"><ForecastPanel /></div>}
           {section === "payments" && <InfoCard icon={CreditCard} title="Transactions et paiements">Aucun prestataire de paiement réel n’est encore connecté (Wave, Orange Money…). Aucune transaction n’est donc affichée.</InfoCard>}
           {section === "settings" && <InfoCard icon={Settings} title="Paramètres">Les paramètres sensibles (secrets, base de données, domaines) restent gérés dans Cloudflare et ne sont jamais exposés ici.</InfoCard>}
         </main>

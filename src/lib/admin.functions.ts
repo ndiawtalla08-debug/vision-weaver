@@ -12,6 +12,7 @@ import {
   type AdminStats,
 } from "./admin-schema";
 import { createServerFn } from "@tanstack/react-start";
+import { financialForecast, type FinancialForecast } from "./admin-forecast.server";
 import { z } from "zod";
 import { D1AccessError, d1Request, requireD1Session } from "./d1-session.server";
 import {
@@ -210,3 +211,15 @@ export const createReport = createServerFn({ method: "POST" })
       return failure(error);
     }
   });
+
+/** The forecast is returned only after the D1 session is confirmed to be an administrator. */
+export const readAdminForecast = createServerFn({ method: "GET" }).handler(
+  async (): Promise<{ forecast: FinancialForecast | null; error: string | null; status: number }> => {
+    try {
+      await requireD1Admin();
+      return { forecast: financialForecast, error: null, status: 200 };
+    } catch (error) {
+      return { forecast: null, ...failure(error) };
+    }
+  },
+);

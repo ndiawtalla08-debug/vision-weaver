@@ -1,4 +1,5 @@
 # TOUT∞SUITE ANNONCES
+- [x] Déplacer les prévisions financières de l'accueil vers Administration › Transactions, servies uniquement après vérification admin côté serveur ; 158 tests ; affichage admin réel non vérifié faute de session admin.
 - [x] Corriger « Messages reçus » : états chargement / connecté / non connecté / erreur distincts, non-lus, conversation dépliable, mobile ; vérifié avec un compte de test réel (GET /me/announcement-messages 200) sur 360, 390 et 1280 px ; 156 tests. Aucun changement Worker ; redéployer le frontend officiel.
 - [ ] Supprimer les comptes de test msgcheck-1796129260@example.com (créé le 1er déc. 2026 pour vérifier la boîte de réception).
 - [x] Refonte du tableau de bord administrateur : menu latéral, statistiques D1 et graphiques, filtres/tri/pagination, suppressions définitives (unitaire et multiple) côté Worker avec nettoyage R2, signalements, journal de sécurité ; migration 0010 ; 148 tests.

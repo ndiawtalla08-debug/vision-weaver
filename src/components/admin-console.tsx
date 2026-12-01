@@ -27,7 +27,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "./ui/alert-dialog";
-import { readAdminStats } from "@/lib/admin.functions";
+import { readAdminForecast, readAdminStats } from "@/lib/admin.functions";
 import type { AdminAuditEntry, AdminReport, AdminStats, AdminStatsPeriod } from "@/lib/admin-schema";
 
 export const periodLabels: Record<AdminStatsPeriod, string> = {
@@ -389,6 +389,52 @@ export function AuditPanel({ audit }: { audit: AdminAuditEntry[] }) {
             </div>
           ))}
         </div>
+      )}
+    </section>
+  );
+}
+
+type Forecast = NonNullable<Awaited<ReturnType<typeof readAdminForecast>>["forecast"]>;
+/** Financial forecast, fetched from the server only for a verified administrator. */
+export function ForecastPanel() {
+  const read = useServerFn(readAdminForecast);
+  const [forecast, setForecast] = useState<Forecast | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    read()
+      .then((r) => alive && (setForecast(r.forecast), setError(r.error)))
+      .catch(() => alive && setError("Prévisions indisponibles."));
+    return () => {
+      alive = false;
+    };
+  }, [read]);
+  return (
+    <section className="rounded-lg border border-border bg-card p-4 shadow-sm sm:p-5">
+      <h2 className="mb-3 text-xl">Prévisions financières (3 ans)</h2>
+      {error && <p role="alert" className="notice">{error}</p>}
+      {!forecast && !error && <p role="status" className="text-sm text-muted-foreground">Chargement…</p>}
+      {forecast && (
+        <>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[420px] border-collapse text-sm">
+              <thead className="bg-secondary">
+                <tr>
+                  <th className="p-2" />
+                  {forecast.columns.map((c) => <th key={c} className="p-2 text-right">{c}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {forecast.rows.map((row, i) => (
+                  <tr key={row[0]} className={i === forecast.rows.length - 1 ? "bg-primary font-bold text-primary-foreground" : "border-b border-border"}>
+                    {row.map((cell, j) => j === 0 ? <th key={j} className="p-2 text-left font-medium">{cell}</th> : <td key={j} className="whitespace-nowrap p-2 text-right">{cell}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-3 text-xs text-muted-foreground">{forecast.note}</p>
+        </>
       )}
     </section>
   );

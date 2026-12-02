@@ -1,10 +1,9 @@
 import { useState } from 'react'
-import { Link } from '@tanstack/react-router'
-import { Heart, Megaphone, MapPin, RefreshCw, Search } from 'lucide-react'
+import { RefreshCw, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useD1Catalog } from '@/lib/d1-catalog'
-import { useMarket } from '@/lib/market-context'
+import { AnnouncementCard } from './announcement-card'
 import { formatMoney } from '@/lib/catalog'
 import { SafeImage, PhotoFallback } from './safe-image'
 
@@ -16,7 +15,6 @@ export function AnnouncementPhoto({ src, title, className = '' }: { src: string;
 
 export function AnnouncementsPage() {
   const { announcements, categories, error, refreshing, retry } = useD1Catalog()
-  const { favoriteState } = useMarket()
   const [q, setQ] = useState('')
   const [category, setCategory] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -31,22 +29,7 @@ export function AnnouncementsPage() {
       <select className="form-input" aria-label="Catégorie des annonces" value={category} onChange={e => setCategory(e.target.value)}><option value="">Toutes les catégories</option>{categories.map(c => <option value={c.id} key={c.id}>{c.name}</option>)}</select>
     </div>
     {error ? <div role="alert" className="notice mb-6">{error}</div> : <p role="status" className="mb-5 text-sm text-muted-foreground">{filtered.length} annonce{filtered.length !== 1 ? 's' : ''}</p>}
-    <div className="grid grid-cols-1 gap-3 min-[340px]:grid-cols-2 sm:gap-5 lg:grid-cols-4">{filtered.map(a => {
-      const favorite = favoriteState.items.some(f => f.announcement_id === a.id)
-      return <article className="product-card flex min-w-0 flex-col" key={a.id}>
-        <AnnouncementPhoto key={a.image || a.images[0]} src={a.image || a.images[0] || ''} title={a.title}/>
-        <Button variant="ghost" size="icon" className="product-favorite" aria-label={`Favori : ${a.title}`} aria-pressed={favorite} disabled={favoriteState.busy || favoriteState.loading} onClick={() => void favoriteState.toggle(a.id, 'announcement')}><Heart className={favorite ? 'fill-destructive text-destructive' : ''}/></Button>
-        <div className="flex flex-1 flex-col gap-2 p-3 sm:gap-3 sm:p-4">
-          {a.category_id && <p className="text-xs text-muted-foreground">{categories.find(c => c.id === a.category_id)?.name}</p>}
-          <h2 className="line-clamp-2 break-words text-base leading-snug sm:text-2xl sm:leading-tight">{a.title}</h2>
-          {a.city && <p className="flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="size-4 shrink-0"/>{a.city}</p>}
-          <p className="price">{a.price == null ? 'Prix sur demande' : formatMoney(a.price)}</p>
-          <p className="line-clamp-2 break-words text-sm text-muted-foreground">{a.description}</p>
-          <Button variant="outline" className="mt-auto w-full" asChild><Link to="/annonce/$id" params={{id: a.id}}>Voir l’annonce</Link></Button>
-          <Button variant="ghost" size="sm" onClick={() => { setSelectedId(a.id); setPhotoIndex(0) }}>Aperçu rapide</Button>
-        </div>
-      </article>
-    })}</div>
+    <div className="grid grid-cols-1 gap-3 min-[340px]:grid-cols-2 sm:gap-5 lg:grid-cols-4">{filtered.map(a => <AnnouncementCard key={a.id} heading="h2" announcement={a} categoryName={categories.find(c => c.id === a.category_id)?.name} onPreview={() => { setSelectedId(a.id); setPhotoIndex(0) }}/>)}</div>
     {!error && !filtered.length && <div className="empty-state"><Search className="mx-auto mb-4 size-8"/><p>{announcements.length ? 'Aucune annonce ne correspond à votre recherche.' : 'Aucune annonce publiée pour le moment.'}</p>{(q || category) && <Button variant="outline" className="mt-4" onClick={() => {setQ(''); setCategory('')}}>Réinitialiser les filtres</Button>}</div>}
     <Dialog open={Boolean(selected)} onOpenChange={open => {if (!open) setSelectedId(null)}}>
       {selected && <DialogContent className="max-w-2xl"><DialogTitle className="pr-7 text-3xl break-words">{selected.title}</DialogTitle><DialogDescription>{selected.city || 'Annonce TOUT∞SUITE'}</DialogDescription>

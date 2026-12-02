@@ -1,10 +1,10 @@
 import { useCallback, useState, type ImgHTMLAttributes, type ReactNode } from 'react'
-import { Megaphone } from 'lucide-react'
+import { ImageOff } from 'lucide-react'
 
 export function PhotoFallback({ label, compact = false }: { label: string; compact?: boolean }) {
-  return <div role="img" aria-label={`${label} — photo indisponible`} className="flex size-full flex-col items-center justify-center gap-2 bg-muted text-muted-foreground">
-    <span className={`flex items-center justify-center rounded-full bg-primary text-primary-foreground ${compact ? 'size-8' : 'size-14'}`}><Megaphone className={compact ? 'size-4' : 'size-7'}/></span>
-    {!compact && <><span className="text-xs font-semibold tracking-widest">TOUT∞SUITE</span><span className="text-xs">Photo indisponible</span></>}
+  return <div role="img" aria-label={`${label} — photo indisponible`} className="flex size-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-secondary via-muted to-accent text-muted-foreground">
+    <span className={`flex items-center justify-center rounded-full border border-primary/40 bg-background text-foreground shadow-sm ${compact ? 'size-8' : 'size-12'}`}><ImageOff className={compact ? 'size-4' : 'size-5'}/></span>
+    {!compact && <><span className="text-[11px] font-semibold tracking-[0.25em] text-foreground">TOUT∞SUITE</span><span className="text-[11px]">Photo à venir</span></>}
   </div>
 }
 

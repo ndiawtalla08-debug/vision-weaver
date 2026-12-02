@@ -40,10 +40,11 @@ export function AnnouncementCard({ announcement: a, categoryName, position, head
   const isNew = Boolean(created && now && now.getTime() - created.getTime() < 2 * DAY)
   const photos = [...new Set([a.image, ...(a.images ?? [])].filter(Boolean))] as string[]
   const cover = photos[0] ?? ''
-  return <article data-announcement-id={a.id} data-position={position} className="product-card group flex min-w-0 flex-col rounded-xl! transition-shadow duration-200 hover:shadow-lg focus-within:shadow-lg">
-    <div className="relative aspect-[4/3] overflow-hidden bg-secondary">
-      {cover && <img src={cover} alt="" aria-hidden loading="lazy" className="absolute inset-0 size-full scale-110 object-cover opacity-60 blur-xl"/>}
-      <SafeImage key={cover} src={cover} alt={a.title} loading="lazy" className="relative size-full object-contain transition-transform duration-300 group-hover:scale-[1.03]" fallback={<PhotoFallback label={a.title}/>}/>
+  return <article data-announcement-id={a.id} data-position={position} className="product-card group flex min-w-0 flex-col rounded-xl! transition duration-200 hover:-translate-y-0.5 hover:shadow-xl focus-within:shadow-xl">
+    <div className="relative aspect-square overflow-hidden bg-muted sm:aspect-[4/3]">
+      {cover && <div aria-hidden className="absolute inset-0 animate-pulse bg-secondary"/>}
+      <SafeImage key={cover} src={cover} alt={a.title} loading="lazy" decoding="async" className="relative size-full object-cover transition-transform duration-500 ease-out group-hover:scale-105" fallback={<PhotoFallback label={a.title}/>}/>
+      {cover && <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-foreground/45 to-transparent"/>}
       <div className="pointer-events-none absolute left-2 top-2 flex max-w-[70%] flex-wrap gap-1.5">
         {isNew && <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground shadow-sm">Nouveau</span>}
         {categoryName && <span className="hidden truncate rounded-full sm:inline bg-background/90 px-2 py-0.5 text-[11px] font-semibold text-foreground shadow-sm">{categoryName}</span>}

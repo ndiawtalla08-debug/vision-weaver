@@ -248,3 +248,56 @@
   .mobile-bottom-link.is-primary { color: var(--primary); }
   .install-app-floating { bottom: calc(76px + env(safe-area-inset-bottom)) !important; }
 }
+
+/* Mobile storefront: readable rhythm, full product photos and touch-sized controls. */
+@media (max-width: 640px) {
+  .header-top { gap: 12px; padding-block: 14px; }
+  .header-search { height: 44px; }
+  .header-search input, .hero-search input, .form-input { font-size: 16px; }
+  .hero-content { padding-inline: 14px; }
+  .hero-content h1 { font-size: 34px; line-height: 1.12; }
+  .hero-content p { max-width: 100%; line-height: 1.5; }
+  .hero-search { width: 100%; }
+  .category-button { white-space: normal; line-height: 1.3; min-width: 0; }
+  .category-button svg { width: 22px; height: 22px; }
+  .category-strip { gap: 14px 8px; }
+  .section-heading { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; align-items: end; }
+  .section-heading > div { min-width: 0; }
+  .section-heading h2 { font-size: 24px; line-height: 1.15; }
+  .section-heading > a, .section-heading > button { flex-shrink: 0; padding-inline: 0; font-size: 11px; gap: 4px; }
+  .section-heading .eyebrow { font-size: 9px; line-height: 1.5; }
+  .shop-image img { object-fit: contain; }
+  .shop-info h3 { overflow-wrap: anywhere; font-size: 19px; }
+  .product-image { aspect-ratio: 1; background: var(--secondary); }
+  .product-image img { object-fit: contain; }
+  .product-info h3 { font-size: 14px; line-height: 1.4; min-height: 2.8em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .product-store { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .product-favorite { height: 36px; width: 36px; }
+  .product-bottom button { min-width: 36px; min-height: 36px; }
+  .page-main { padding-block: 24px 40px; }
+  .page-main h1 { font-size: 30px; line-height: 1.15; overflow-wrap: anywhere; }
+  .detail-image { height: auto; max-height: 65svh; object-fit: contain; background: var(--secondary); }
+  .announcement-gallery-photo { aspect-ratio: auto; min-height: 180px; max-height: 65svh; }
+  .announcement-gallery-photo > img { height: auto; max-height: 65svh; object-fit: contain; }
+  .announcement-gallery-photo > div { min-height: 220px; }
+  .plan-grid { grid-template-columns: 1fr; gap: 16px; }
+  .plan-body { min-height: 0; padding: 18px; }
+  .plan-top { font-size: 16px; }
+  .plan-price { font-size: 28px; }
+  .plan-feature { font-size: 13px; gap: 8px; }
+  .plan-body a { width: 100%; min-height: 44px; }
+  .how-section { padding: 20px 16px; }
+  .how-steps { grid-template-columns: 1fr; gap: 18px; }
+  .how-steps:before { display: none; }
+  .how-step { display: grid; grid-template-columns: 40px minmax(0,1fr); gap: 3px 12px; text-align: left; }
+  .how-icon { grid-row: span 2; margin: 0; }
+  .how-step strong { font-size: 14px; align-self: end; }
+  .how-step p { font-size: 12px; line-height: 1.5; }
+  .info-panel { padding: 18px; }
+  .info-panel h2 { font-size: 20px; }
+  .revenue-row strong { font-size: 13px; }
+  .revenue-row p, .advantages { font-size: 12px; line-height: 1.5; }
+  .roadmap-grid { grid-template-columns: 1fr; gap: 20px; }
+  .roadmap-step h3 { font-size: 14px; }
+  .roadmap-step p { font-size: 13px; }
+}

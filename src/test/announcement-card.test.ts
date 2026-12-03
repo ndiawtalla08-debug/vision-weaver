@@ -1,3 +1,4 @@
+import { stepPhoto } from '@/components/photo-lightbox'
 import { describe, expect, it } from 'vitest'
 import { sortAnnouncements } from '@/components/announcements'
 import { announcementAge, parseAnnouncementDate } from '@/components/announcement-card'
@@ -24,5 +25,14 @@ describe('announcement sorting', () => {
   it('sorts by price and keeps announcements without a price last', () => {
     expect(ids('price-asc')).toEqual(['c', 'a', 'b'])
     expect(ids('price-desc')).toEqual(['a', 'c', 'b'])
+  })
+})
+
+describe('photo gallery navigation', () => {
+  it('wraps around at both ends', () => {
+    expect(stepPhoto(0, 5, -1)).toBe(4)
+    expect(stepPhoto(4, 5, 1)).toBe(0)
+    expect(stepPhoto(2, 5, 1)).toBe(3)
+    expect(stepPhoto(0, 0, 1)).toBe(0)
   })
 })

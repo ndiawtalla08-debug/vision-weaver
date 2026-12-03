@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { Camera, Clock, Eye, Heart, MapPin } from 'lucide-react'
+import { Camera, Clock, Eye, Heart, MapPin, Maximize2 } from 'lucide-react'
+import { PhotoLightbox } from './photo-lightbox'
 import { Button } from './ui/button'
 import { SafeImage, PhotoFallback } from './safe-image'
 import { useMarket } from '@/lib/market-context'
@@ -40,6 +41,7 @@ export function AnnouncementCard({ announcement: a, categoryName, position, head
   const isNew = Boolean(created && now && now.getTime() - created.getTime() < 2 * DAY)
   const photos = [...new Set([a.image, ...(a.images ?? [])].filter(Boolean))] as string[]
   const cover = photos[0] ?? ''
+  const [zoom, setZoom] = useState<number | null>(null)
   return <article data-announcement-id={a.id} data-position={position} className="product-card group flex min-w-0 flex-col rounded-xl! transition duration-200 hover:-translate-y-0.5 hover:shadow-xl focus-within:shadow-xl">
     <div className="relative aspect-square overflow-hidden bg-muted sm:aspect-[4/3]">
       {cover && <div aria-hidden className="absolute inset-0 animate-pulse bg-secondary"/>}
@@ -49,7 +51,7 @@ export function AnnouncementCard({ announcement: a, categoryName, position, head
         {isNew && <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground shadow-sm">Nouveau</span>}
         {categoryName && <span className="hidden truncate rounded-full sm:inline bg-background/90 px-2 py-0.5 text-[11px] font-semibold text-foreground shadow-sm">{categoryName}</span>}
       </div>
-      {photos.length > 1 && <span className="pointer-events-none absolute bottom-2 right-2 flex items-center gap-1 rounded-full bg-foreground/75 px-2 py-0.5 text-[11px] font-semibold text-background"><Camera className="size-3"/>{photos.length}</span>}
+      {cover && <button type="button" aria-label={`Agrandir ${photos.length > 1 ? `les ${photos.length} photos` : 'la photo'} : ${a.title}`} onClick={() => setZoom(0)} className="absolute bottom-2 right-2 z-10 flex h-8 items-center gap-1.5 rounded-full bg-foreground/75 px-2.5 text-[11px] font-semibold text-background transition hover:bg-foreground focus-visible:outline-2 focus-visible:outline-primary"><Maximize2 className="size-3.5"/>{photos.length > 1 && <><Camera className="size-3"/>{photos.length}</>}</button>}
       {onPreview && <Button variant="ghost" size="icon" aria-label={`Aperçu rapide : ${a.title}`} onClick={onPreview} className="absolute bottom-2 left-2 z-10 size-8 rounded-full bg-background/90 shadow-sm hover:bg-background"><Eye className="size-4"/></Button>}
     </div>
     <Button variant="ghost" size="icon" className="product-favorite z-10 shadow-sm" aria-label={`Favori : ${a.title}`} aria-pressed={favorite} disabled={favoriteState.busy || favoriteState.loading} onClick={() => void favoriteState.toggle(a.id, 'announcement')}><Heart className={favorite ? 'fill-destructive text-destructive' : ''}/></Button>
@@ -68,5 +70,6 @@ export function AnnouncementCard({ announcement: a, categoryName, position, head
         {created && <span className="flex shrink-0 items-center gap-1"><Clock className="size-3.5"/>{now ? announcementAge(created, now) : created.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' })}</span>}
       </div>
     </div>
+    {zoom !== null && <PhotoLightbox photos={photos} title={a.title} open index={zoom} onIndexChange={setZoom} onOpenChange={open => { if (!open) setZoom(null) }}/>}
   </article>
 }

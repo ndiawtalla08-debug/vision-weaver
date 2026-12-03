@@ -39,3 +39,4 @@
 - [x] Tester sur l’API réelle : création, brouillon masqué, suppression propriétaire et refus 403 de création/suppression entre vendeurs ; vérifier la boutique et le compte connecté dans le site.
 - [ ] Déployer les endpoints produits : /me/stores, /me/products et PATCH /products/ID absents (404) ; accès Cloudflare de déploiement non disponible ici. Comparer la version déployée avant remplacement car /stores exige category/contact_email non présents dans la source locale.
 - [ ] Tester de bout en bout le formulaire vendeur, les photos, la modification et la publication après déploiement des endpoints manquants.- [x] Test réel « Mes produits » (9 nov. 2026) : inscription, session protégée, chargement de la page sans erreur ; message clair affiché car l'API déployée est une ancienne version.
+- [x] Photos d'annonces : affichage agrandi sans recadrage depuis les cartes et galerie avec navigation sur la page détail (vérifié ordinateur et téléphone).
